@@ -1,0 +1,3195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ZOMATRIKS — The Matrix Zombie Run</title>
+<style>
+  :root {
+    --lime: #84cc16;
+    --lime-bright: #bef264;
+    --purple: #7c3aed;
+    --purple-glow: #c084fc;
+    --orange: #f97316;
+    --cyan: #06b6d4;
+    --navy: #070b19;
+    --navy-card: #0e1730;
+    --yellow: #facc15;
+    --rose: #fb7185;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    background: var(--navy);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+
+  /* ORIENTATION SCREEN (HANYA UNTUK SMARTPHONE PORTRAIT) */
+  #orientation-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(124, 58, 237, 0.35), transparent 48%),
+      radial-gradient(circle at 80% 75%, rgba(132, 204, 22, 0.25), transparent 48%),
+      linear-gradient(180deg, #090f26 0%, #050814 100%);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 22px;
+    gap: 12px;
+  }
+
+  #orientation-screen.show-guard {
+    display: flex;
+  }
+
+  .phone-tilt-graphic {
+    width: 84px;
+    height: 84px;
+    border-radius: 22px;
+    border: 2px solid var(--lime-bright);
+    background: rgba(132, 204, 22, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    animation: zomatriksTilt 1.8s ease-in-out infinite;
+    box-shadow: 0 0 28px rgba(132, 204, 22, 0.35);
+  }
+
+  @keyframes zomatriksTilt {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-90deg); }
+  }
+
+  .status-badge-wait {
+    background: rgba(249, 115, 22, 0.2);
+    border: 1px solid rgba(251, 146, 60, 0.6);
+    color: #fdba74;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+  }
+
+  /* APP SHELL */
+  #zomatriks-app {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .view-panel {
+    display: none;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow-y: auto;
+    padding: 12px 18px;
+  }
+
+  .view-panel.active {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .view-panel.no-scroll {
+    overflow: hidden;
+    padding: 10px 14px;
+  }
+
+  /* BUTTONS & CHIPS */
+  .btn {
+    border: none;
+    border-radius: 12px;
+    padding: 9px 15px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    transition: transform 0.12s ease, filter 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .btn:hover { filter: brightness(1.09); transform: translateY(-1px); }
+  .btn:active { transform: scale(0.97); }
+  .btn-sm { padding: 6px 11px; font-size: 11.5px; border-radius: 10px; }
+
+  .btn-lime {
+    background: linear-gradient(135deg, #65a30d, #84cc16);
+    color: #061302;
+    box-shadow: 0 4px 16px rgba(132, 204, 22, 0.35);
+  }
+
+  .btn-purple {
+    background: linear-gradient(135deg, #6d28d9, #9333ea);
+    box-shadow: 0 4px 14px rgba(147, 51, 234, 0.3);
+  }
+
+  .btn-cyan {
+    background: linear-gradient(135deg, #0891b2, #06b6d4);
+    color: #04151c;
+    box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
+  }
+
+  .btn-orange {
+    background: linear-gradient(135deg, #ea580c, #f97316);
+    box-shadow: 0 4px 14px rgba(249, 115, 22, 0.3);
+  }
+
+  .btn-ghost {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    color: #f8fafc;
+  }
+
+  .chip {
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(132, 204, 22, 0.32);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  }
+
+  .panel-title {
+    margin: 0;
+    font-size: clamp(17px, 2.3vw, 23px);
+    font-weight: 900;
+    color: var(--lime-bright);
+  }
+
+  .card-box {
+    background: rgba(14, 23, 48, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 16px;
+    padding: 14px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+  }
+
+  /* MAIN MENU */
+  #view-menu {
+    background:
+      radial-gradient(circle at 18% 22%, rgba(124, 58, 237, 0.32), transparent 44%),
+      radial-gradient(circle at 82% 28%, rgba(6, 182, 212, 0.24), transparent 45%),
+      radial-gradient(circle at 65% 82%, rgba(132, 204, 22, 0.18), transparent 45%),
+      linear-gradient(180deg, #080e24 0%, #101938 58%, #060a17 100%);
+    justify-content: space-between;
+  }
+
+  .menu-main-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr;
+    gap: 16px;
+    align-items: center;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .game-logo-title {
+    margin: 0;
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 950;
+    letter-spacing: 2px;
+    line-height: 1.05;
+    background: linear-gradient(90deg, var(--lime-bright), var(--cyan), var(--purple-glow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .game-subtitle {
+    margin: 5px 0 6px;
+    font-size: clamp(13px, 1.7vw, 17px);
+    font-weight: 800;
+    color: var(--yellow);
+    letter-spacing: 1.2px;
+  }
+
+  .game-tagline {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--cyan);
+    letter-spacing: 0.6px;
+  }
+
+  .game-story-lead {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.55;
+  }
+
+  .menu-btn-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* CITY MAP */
+  .map-canvas-area {
+    position: relative;
+    flex: 1;
+    min-height: 280px;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 2px solid rgba(132, 204, 22, 0.45);
+    background:
+      radial-gradient(circle at 20% 25%, rgba(6, 182, 212, 0.25), transparent 45%),
+      radial-gradient(circle at 75% 65%, rgba(124, 58, 237, 0.25), transparent 50%),
+      linear-gradient(155deg, #0f172a 0%, #13284b 55%, #1e1b4b 100%);
+  }
+
+  .city-pin {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    min-width: 96px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    border: 2px solid #fff;
+    font-weight: 800;
+    font-size: 11.5px;
+    text-align: center;
+    cursor: pointer;
+    z-index: 4;
+    transition: transform 0.14s ease;
+  }
+
+  .city-pin:hover:not(.locked) {
+    transform: translate(-50%, -50%) scale(1.07);
+  }
+
+  .city-pin.unlocked {
+    background: linear-gradient(135deg, #65a30d, #84cc16);
+    color: #061302;
+    box-shadow: 0 0 18px rgba(132, 204, 22, 0.7);
+  }
+
+  .city-pin.completed {
+    background: linear-gradient(135deg, #0284c7, #22d3ee);
+    color: #04151c;
+  }
+
+  .city-pin.locked {
+    background: rgba(30, 41, 59, 0.88);
+    color: #94a3b8;
+    border-color: #475569;
+    cursor: not-allowed;
+  }
+
+  .city-pin.final-pin {
+    background: linear-gradient(135deg, #7e22ce, #f97316);
+    color: #fff;
+    box-shadow: 0 0 22px rgba(249, 115, 22, 0.75);
+  }
+
+  /* CITY RUN GAMEPLAY */
+  #view-runner {
+    background: #070b19;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .runner-hud {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    right: 10px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .runner-hud > * { pointer-events: auto; }
+
+  .hud-pill {
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  #runner-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: pointer;
+  }
+
+  .runner-controls-bar {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    right: 12px;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    pointer-events: none;
+  }
+
+  .runner-controls-bar > * { pointer-events: auto; }
+
+  .power-strip {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  /* QUIZ OPTIONS */
+  .quiz-choice-btn {
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+    border-radius: 11px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+
+  .quiz-choice-btn:hover {
+    border-color: var(--cyan);
+    background: rgba(6, 182, 212, 0.18);
+  }
+
+  /* MODAL & TOAST */
+  .modal-layer {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 350;
+    background: rgba(2, 6, 23, 0.82);
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+
+  .modal-layer.open {
+    display: flex;
+  }
+
+  .modal-box {
+    width: min(760px, 96vw);
+    max-height: 88vh;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #131d3b, #090e20);
+    border: 1.5px solid rgba(132, 204, 22, 0.42);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.7);
+  }
+
+  .toast-banner {
+    position: fixed;
+    top: 54px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 500;
+    background: rgba(15, 23, 42, 0.96);
+    border: 1.5px solid var(--lime-bright);
+    color: var(--lime-bright);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 800;
+    display: none;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  }
+
+  .toast-banner.visible {
+    display: block;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 145px 1fr 52px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+
+  input[type="text"], textarea, select {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(7, 11, 25, 0.92);
+    color: #fff;
+    font-size: 13.5px;
+    font-family: inherit;
+  }
+
+  .score-hero-num {
+    font-size: clamp(42px, 7vw, 68px);
+    font-weight: 950;
+    color: var(--lime-bright);
+    line-height: 1.1;
+    animation: scorePop 0.5s ease;
+  }
+
+  @keyframes scorePop {
+    0% { transform: scale(0.75); opacity: 0.2; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @media (max-width: 780px) {
+    .menu-main-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+  }
+
+  @media print {
+    body * { visibility: hidden; }
+    #certificate-print-area, #certificate-print-area * { visibility: visible; }
+    #certificate-print-area {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      color: #0f172a;
+      padding: 28px;
+      display: block !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- 1. ORIENTATION SCREEN (SMARTPHONE PORTRAIT ONLY) -->
+<div id="orientation-screen">
+  <div class="phone-tilt-graphic">📱↻</div>
+  <span class="status-badge-wait">WAITING FOR LANDSCAPE MODE</span>
+  <h2 style="margin:0;color:var(--lime-bright);font-size:20px;">PUTAR HP KAMU KE POSISI HORIZONTAL / LANDSCAPE</h2>
+  <p style="margin:0;max-width:340px;font-size:13.5px;color:#cbd5e1;line-height:1.55;">
+    ZOMATRIKS lebih nyaman dimainkan dalam posisi miring. Putar perangkat HP ke samping agar Main Menu terbuka otomatis.
+  </p>
+  <button class="btn btn-lime btn-sm" onclick="ZomatriksAudio.unlockAndStart('menu'); checkSmartphoneOrientation(true);">
+    🔊 Aktifkan Audio &amp; Cek Orientasi
+  </button>
+</div>
+
+<div id="toast-banner" class="toast-banner"></div>
+
+<div id="zomatriks-app">
+
+  <!-- 2. MAIN MENU -->
+  <section id="view-menu" class="view-panel no-scroll active">
+    <div class="panel-header" style="border-bottom:none;margin-bottom:4px;padding-bottom:0;">
+      <div class="chip" id="hud-player-chip">👤 Pemain: Raka Pratama · XII.2 · Absen 12</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="ZomatriksAudio.toggleMuteAll()">
+          <span id="menu-audio-btn-txt">🔊 Audio: ON</span>
+        </button>
+        <button class="btn btn-cyan btn-sm" onclick="navigateTo('view-den')">🏠 Zombie Den</button>
+        <button class="btn btn-purple btn-sm" onclick="navigateTo('view-map')">🗺️ City Map</button>
+      </div>
+    </div>
+
+    <div class="menu-main-grid">
+      <div>
+        <div class="chip" style="margin-bottom:8px;border-color:rgba(192,132,252,0.5);color:var(--purple-glow);">
+          ⚡ Matematika Kelas XII · Materi Matriks · 5 Kota &amp; 10 Misi + 25 HOTS
+        </div>
+        <h1 class="game-logo-title">ZOMATRIKS</h1>
+        <div class="game-subtitle">THE MATRIX ZOMBIE RUN</div>
+        <div class="game-tagline">LEARN THE MATRIX, BUILD YOUR HORDE, RUN THE CITY!</div>
+        <p class="game-story-lead">
+          Fenomena <strong>MATRIX VIRUS</strong> menyapu jalanan <strong>Bandung, Yogyakarta, Surabaya, Jakarta, dan Tangerang</strong>. Pimpin <strong>ZOMI</strong> bersama pemandu cerdas <strong>ORDO</strong>, kumpulkan <strong>City Coins</strong>, rekrut warga menjadi <strong>HORDE</strong>, dan kalahkan <strong>NULL KING</strong>!
+        </p>
+        <div class="menu-btn-cluster">
+          <button class="btn btn-lime" onclick="navigateTo('view-register')">▶ MULAI PETUALANGAN</button>
+          <button class="btn btn-cyan" onclick="navigateTo('view-den')">🧟 ZOMBIE DEN</button>
+          <button class="btn btn-purple" onclick="navigateTo('view-map')">🏙️ 5 KOTA (CITY MAP)</button>
+          <button class="btn btn-orange" onclick="openAudioSettingsModal()">🎵 AUDIO &amp; SOUNDS</button>
+          <button class="btn btn-ghost" onclick="openReferenceModal()">📚 REFERENSI</button>
+        </div>
+      </div>
+
+      <div class="card-box" style="display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(10,17,38,0.82);border-color:rgba(132,204,22,0.35);">
+        <canvas id="menu-showcase-canvas" width="320" height="175" style="width:100%;max-width:340px;border-radius:12px;background:#070d1f;"></canvas>
+        <div style="display:flex;justify-content:space-between;width:100%;font-size:11.5px;color:#cbd5e1;">
+          <span>🧟 Zomi + 👓 Ordo + 👑 Null King</span>
+          <span id="menu-temp-score-txt">Nilai Sementara: 0/100</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--muted);">
+      <span>Kontrol: Spasi / Panah Atas / Klik / Tap untuk Lompat · Power-Up tersedia di City Run</span>
+      <span id="menu-metrics-bar">🪙 Coins: 60 · 🧠 Brain Pts: 0 · 🧟 Horde: 0 · 📝 Benar: 0/50</span>
+    </div>
+  </section>
+
+  <!-- 3. PLAYER REGISTRATION -->
+  <section id="view-register" class="view-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">📝 Registrasi Pemain ZOMATRIKS</h2>
+      <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-menu')">← Main Menu</button>
+    </div>
+    <div class="card-box" style="max-width:740px;width:100%;margin:auto;">
+      <p style="margin:0 0 12px;color:#cbd5e1;font-size:13.5px;">
+        Isi identitasmu untuk rekap nilai akademik (0–100), peringkat pemain, dan sertifikat penyelesaian ZOMATRIKS.
+      </p>
+      <div class="grid-3">
+        <div>
+          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">Nama Lengkap</label>
+          <input id="input-player-name" type="text" placeholder="Contoh: Raka Pratama" />
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">Kelas</label>
+          <input id="input-player-class" type="text" placeholder="Contoh: XII MIPA 2" />
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">Nomor Absen</label>
+          <input id="input-player-absen" type="text" placeholder="Contoh: 12" />
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap;">
+        <button class="btn btn-lime" onclick="submitRegistration()">Simpan &amp; Lanjut ke Cerita ZOMATRIKS →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. STORY INTRODUCTION -->
+  <section id="view-story" class="view-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">🎬 Kisah MATRIX VIRUS — ZOMI &amp; ORDO</h2>
+      <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-menu')">← Main Menu</button>
+    </div>
+    <div class="card-box" style="max-width:800px;width:100%;margin:auto;">
+      <div style="display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center;">
+        <canvas id="story-portrait-canvas" width="130" height="130" style="border-radius:14px;background:#070d1f;border:1.5px solid rgba(132,204,22,0.4);"></canvas>
+        <div id="story-narration-box" style="background:rgba(7,11,25,0.75);padding:14px;border-radius:12px;border-left:4px solid var(--cyan);font-size:14px;line-height:1.6;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px;">
+        <button class="btn btn-ghost" onclick="cycleStoryDialog()">💬 Dialog Berikutnya</button>
+        <button class="btn btn-lime" onclick="navigateTo('view-den')">CONTINUE → ZOMBIE DEN</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. ZOMBIE DEN — THE HORDE HEADQUARTERS -->
+  <section id="view-den" class="view-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">🧟 ZOMBIE DEN — THE HORDE HEADQUARTERS</h2>
+        <small style="color:var(--muted);">Markas pusat ZOMI &amp; ORDO sebelum berlari melintasi 5 kota Indonesia.</small>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-menu')">🏠 Menu</button>
+        <button class="btn btn-lime btn-sm" onclick="navigateTo('view-map')">🏙️ City Map</button>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:12px;">
+      <div class="card-box">
+        <strong style="color:var(--cyan);">📘 MATRIX ROOM</strong>
+        <p style="font-size:12px;color:#cbd5e1;margin:6px 0 10px;">Pelajari konsep, rumus, dan 3 contoh soal per misi sebelum latihan.</p>
+        <button class="btn btn-cyan btn-sm" onclick="navigateTo('view-matrix-room')">Buka Matrix Room →</button>
+      </div>
+      <div class="card-box">
+        <strong style="color:var(--yellow);">📋 MISSION BOARD</strong>
+        <p style="font-size:12px;color:#cbd5e1;margin:6px 0 10px;">Pantau target koin, rintangan, rekrutmen warga, dan status misi.</p>
+        <button class="btn btn-orange btn-sm" onclick="navigateTo('view-missions')">Buka Mission Board →</button>
+      </div>
+      <div class="card-box">
+        <strong style="color:var(--lime-bright);">🧟 HORDE STATUS</strong>
+        <p id="den-horde-summary" style="font-size:12px;color:#cbd5e1;margin:6px 0 10px;"></p>
+        <button class="btn btn-lime btn-sm" onclick="navigateTo('view-evolution')">Horde Evolution →</button>
+      </div>
+      <div class="card-box">
+        <strong style="color:var(--purple-glow);">🛒 ZOMBIE MARKET</strong>
+        <p style="font-size:12px;color:#cbd5e1;margin:6px 0 10px;">Beli Power-Up (Shield, Magnet, Double Coin, Time Slow, Aura) &amp; Aksesori.</p>
+        <button class="btn btn-purple btn-sm" onclick="navigateTo('view-market')">Buka Zombie Market →</button>
+      </div>
+      <div class="card-box">
+        <strong style="color:var(--yellow);">🏆 TROPHY ROOM</strong>
+        <p id="den-trophy-summary" style="font-size:12px;color:#cbd5e1;margin:6px 0 10px;"></p>
+        <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-trophy')">Lihat Trophy Room →</button>
+      </div>
+      <div class="card-box">
+        <strong style="color:var(--cyan);">🎛️ AUDIO SETTINGS</strong>
+        <p style="font-size:12px;color:#cbd5e1;margin:6px 0 10px;">Atur musik latar arcade per suasana, efek suara, dan suara Ordo.</p>
+        <button class="btn btn-cyan btn-sm" onclick="openAudioSettingsModal()">Pengaturan Audio →</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-purple btn-sm" onclick="navigateTo('view-final-challenge')">👑 Babak 2: Tangerang Final Challenge</button>
+      <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-knowledge')">📖 Matrix Knowledge Center</button>
+      <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-report')">📊 Final Report &amp; Sertifikat</button>
+      <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-reflection')">💭 Reflection Room</button>
+    </div>
+  </section>
+
+  <!-- 6. MATRIX ROOM (STEP-BY-STEP CONCEPT & FORMULA) -->
+  <section id="view-matrix-room" class="view-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">📘 MATRIX ROOM — Pembelajaran Bertahap ORDO</h2>
+        <small id="mr-mission-label" style="color:var(--cyan);"></small>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <select id="mr-mission-select" style="width:auto;padding:6px 10px;font-size:12px;" onchange="selectMissionContext(Number(this.value))"></select>
+        <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-den')">← Zombie Den</button>
+      </div>
+    </div>
+    <div id="mr-step-content" class="card-box" style="margin-bottom:12px;"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <button class="btn btn-cyan" onclick="navigateTo('view-examples')">📝 Lihat 3 Contoh Soal ORDO →</button>
+      <button class="btn btn-lime" onclick="markUnderstoodAndOpenQuiz()">✓ AKU PAHAM (Buka Latihan Soal)</button>
+    </div>
+  </section>
+
+  <!-- 7. LEARNING EXAMPLES (3 WORKED EXAMPLES PER MISSION) -->
+  <section id="view-examples" class="view-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">🧮 LEARNING EXAMPLES — Pembahasan ORDO</h2>
+        <small style="color:var(--muted);">Contoh soal membantu belajar dan tidak dihitung ke nilai akademik resmi.</small>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-matrix-room')">← Matrix Room</button>
+        <button class="btn btn-lime btn-sm" onclick="markUnderstoodAndOpenQuiz()">✓ AKU PAHAM → Latihan</button>
+      </div>
+    </div>
+    <div id="examples-cards-container" class="grid-3"></div>
+  </section>
+
+  <!-- 8. PRACTICE QUIZ (25 OFFICIAL BABAK 1 QUESTIONS: 5 PER CITY) -->
+  <section id="view-quiz" class="view-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">✍️ PRACTICE QUIZ — Latihan Resmi Babak 1</h2>
+        <small id="pquiz-meta" style="color:var(--cyan);"></small>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <span class="chip" id="pquiz-temp-score">NILAI SEMENTARA: 0/100</span>
+        <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-map')">🗺️ City Map</button>
+      </div>
+    </div>
+    <div id="pquiz-card" class="card-box" style="max-width:780px;width:100%;margin:auto;"></div>
+  </section>
+
+  <!-- 9. CITY MAP (5 CITIES × 2 MISSIONS + BABAK 2 FINAL CHALLENGE) -->
+  <section id="view-map" class="view-panel no-scroll">
+    <div class="panel-header" style="margin-bottom:6px;padding-bottom:6px;">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-menu')">🏠 Menu</button>
+        <button class="btn btn-cyan btn-sm" onclick="navigateTo('view-den')">🧟 Den</button>
+        <span class="chip" id="map-prog-chip">Misi Selesai: 0/10</span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <span class="chip" style="color:var(--yellow);" id="map-coins-chip">🪙 60</span>
+        <span class="chip" style="color:var(--cyan);" id="map-brain-chip">🧠 0</span>
+        <span class="chip" style="color:var(--lime-bright);" id="map-horde-chip">🧟 0</span>
+        <span class="chip" style="color:var(--purple-glow);" id="map-score-chip">NILAI SEMENTARA: 0</span>
+      </div>
+    </div>
+
+    <div class="map-canvas-area">
+      <svg viewBox="0 0 1000 500" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;">
+        <polyline points="120,390 290,320 470,380 650,250 820,210 935,105" fill="none" stroke="rgba(163,230,53,0.55)" stroke-width="6" stroke-dasharray="10,8" />
+      </svg>
+      <div id="city-pins-holder" style="position:relative;width:100%;height:100%;z-index:3;"></div>
+    </div>
+  </section>
+
+  <!-- 10. MISSION BOARD -->
+  <section id="view-missions" class="view-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">📋 MISSION BOARD — Daftar Misi &amp; Target</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-den')">← Zombie Den</button>
+        <button class="btn btn-lime btn-sm" onclick="navigateTo('view-map')">🗺️ City Map</button>
+      </div>
+    </div>
+    <div id="mission-board-list" class="grid-2"></div>
+  </section>
+
+  <!-- 11. CITY RUN (2D SIDE-SCROLLING ZOMBIE RUNNER) -->
+  <section id="view-runner" class="view-panel">
+    <div class="runner-hud">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <div class="hud-pill" id="rhud-city-mission">🏙️ Bandung · Misi 1</div>
+        <div class="hud-pill" style="color:var(--lime-bright);" id="rhud-horde">🧟 Horde: 1</div>
+        <div class="hud-pill" style="color:var(--yellow);" id="rhud-coins">🪙 60</div>
+        <div class="hud-pill" style="color:var(--cyan);" id="rhud-brain">🧠 0</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <div class="hud-pill" style="color:#fdba74;" id="rhud-progress">📏 0m · 👥 Rekrut: 0</div>
+        <div class="hud-pill" style="color:var(--purple-glow);" id="rhud-recruit-mode">🔓 Recruit: OFF</div>
+        <button class="btn btn-cyan btn-sm" onclick="triggerRunnerInteract()">🤝 Rekrut / Gate</button>
+        <button class="btn btn-orange btn-sm" onclick="pauseCityRun()">⏸ PAUSE</button>
+      </div>
+    </div>
+
+    <canvas id="runner-canvas"></canvas>
+
+    <div class="runner-controls-bar">
+      <div class="power-strip">
+        <button class="btn btn-cyan btn-sm" onclick="activatePowerup('shield')">🛡️ Shield</button>
+        <button class="btn btn-purple btn-sm" onclick="activatePowerup('magnet')">🧲 Magnet</button>
+        <button class="btn btn-orange btn-sm" onclick="activatePowerup('doubleCoin')">🪙 2x Coin</button>
+        <button class="btn btn-ghost btn-sm" onclick="activatePowerup('timeSlow')">⏳ Time Slow</button>
+        <button class="btn btn-lime btn-sm" onclick="activatePowerup('aura')">✨ Recruit Aura</button>
+      </div>
+      <button class="btn btn-lime" onclick="runnerJumpAction()">▲ LOMPAT (SPACE / TAP)</button>
+    </div>
+  </section>
+
+  <!-- 12. ZOMBIE MARKET -->
+  <section id="view-market" class="view-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">🛒 ZOMBIE MARKET — Toko City Coins</h2>
+        <small id="market-coins-sub" style="color:var(--yellow);"></small>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-den')">← Zombie Den</button>
+    </div>
+    <div id="market-items-grid" class="grid-3"></div>
+  </section>
+
+  <!-- 13. HORDE EVOLUTION -->
+  <section id="view-evolution" class="view-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">🧬 HORDE EVOLUTION — Tingkatkan Gerombolan ZOMI</h2>
+        <small id="evo-coins-sub" style="color:var(--yellow);"></small>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-den')">← Zombie Den</button>
+    </div>
+    <div id="evolution-cards-grid" class="grid-3"></div>
+  </section>
+
+  <!-- 14. TROPHY ROOM -->
+  <section id="view-trophy" class="view-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">🏆 TROPHY ROOM — Pencapaian &amp; Gelar</h2>
+      <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-den')">← Zombie Den</button>
+    </div>
+    <div id="trophy-grid" class="grid-3"></div>
+  </section>
+
+  <!-- 15. BABAK 2 — TANGERANG FINAL CHALLENGE (25 HOTS + NULL KING) -->
+  <section id="view-final-challenge" class="view-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title">👑 BABAK 2 — TANGERANG: THE FINAL MATRIX TRIAL</h2>
+        <small id="boss-status-sub" style="color:var(--orange);"></small>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="chip" id="boss-temp-score">NILAI SEMENTARA: 0/100</span>
+        <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-map')">← City Map</button>
+      </div>
+    </div>
+    <div class="card-box" style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+        <strong style="color:var(--purple-glow);">NULL KING HP (Matrix Core Guardian)</strong>
+        <span id="null-king-hp-label" style="font-weight:800;color:var(--rose);">HP: 50 / 50</span>
+      </div>
+      <div style="width:100%;height:14px;background:rgba(15,23,42,0.9);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);">
+        <div id="null-king-hp-bar" style="width:100%;height:100%;background:linear-gradient(90deg,#9333ea,#f97316);transition:width 0.3s ease;"></div>
+      </div>
+    </div>
+    <div id="final-hots-card" class="card-box"></div>
+  </section>
+
+  <!-- 16. MATRIX KNOWLEDGE CENTER — FINAL LEARNING RECAP & CONCEPT MAP -->
+  <section id="view-knowledge" class="view-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">📖 MATRIX KNOWLEDGE CENTER — Rangkuman &amp; Peta Konsep</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-cyan btn-sm" onclick="downloadSummaryDoc()">⬇ Download Rangkuman (.txt)</button>
+        <button class="btn btn-purple btn-sm" onclick="downloadConceptMapSvg()">⬇ Download Peta Konsep (.svg)</button>
+        <button class="btn btn-orange btn-sm" onclick="window.print()">🖨️ Print / Save PDF</button>
+        <button class="btn btn-lime btn-sm" onclick="navigateTo('view-report')">Final Report →</button>
+      </div>
+    </div>
+
+    <div class="card-box" style="margin-bottom:12px;">
+      <h3 style="margin:0 0 8px;color:var(--cyan);">A–F. Rangkuman Inti Materi Matriks Kelas XII</h3>
+      <div id="knowledge-summary-blocks" class="grid-2"></div>
+    </div>
+
+    <div class="card-box">
+      <h3 style="margin:0 0 8px;color:var(--lime-bright);">Peta Konsep Visual Matriks</h3>
+      <div id="concept-map-visual" style="overflow-x:auto;"></div>
+    </div>
+  </section>
+
+  <!-- 17. ZOMATRIKS FINAL REPORT -->
+  <section id="view-report" class="view-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">📊 ZOMATRIKS FINAL REPORT</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-lime btn-sm" onclick="navigateTo('view-certificate')">🎓 Buka Sertifikat</button>
+        <button class="btn btn-cyan btn-sm" onclick="navigateTo('view-reflection')">💭 Reflection Room</button>
+        <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-menu')">🏠 Menu</button>
+      </div>
+    </div>
+    <div id="final-report-content" class="grid-2"></div>
+  </section>
+
+  <!-- 18. CERTIFICATE OF COMPLETION -->
+  <section id="view-certificate" class="view-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">🎓 CERTIFICATE OF COMPLETION</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-cyan btn-sm" onclick="downloadCertificateHtml()">⬇ Download Certificate</button>
+        <button class="btn btn-orange btn-sm" onclick="window.print()">🖨️ Print / Save PDF</button>
+        <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-menu')">🏠 Back to Main Menu</button>
+        <button class="btn btn-lime btn-sm" onclick="resetGameProgress()">↻ Play Again</button>
+      </div>
+    </div>
+    <div id="certificate-print-area" class="card-box" style="max-width:780px;width:100%;margin:auto;border:3px double var(--lime-bright);text-align:center;padding:24px;">
+      <div style="font-size:12px;letter-spacing:2px;color:var(--cyan);font-weight:800;">ZOMATRIKS — THE MATRIX ZOMBIE RUN</div>
+      <h2 style="margin:6px 0 2px;color:var(--lime-bright);font-size:26px;">CERTIFICATE OF COMPLETION</h2>
+      <p style="margin:0 0 14px;font-size:12.5px;color:var(--muted);">Penghargaan Penyelesaian Game Edukasi Matematika Matriks Kelas XII (Bukan sertifikat resmi sekolah)</p>
+      <p style="margin:4px 0;font-size:13px;">Diberikan kepada:</p>
+      <div id="cert-student-name" style="font-size:26px;font-weight:950;color:var(--yellow);margin:4px 0;">Raka Pratama</div>
+      <div id="cert-student-meta" style="font-size:13px;color:#e2e8f0;margin-bottom:14px;">Kelas: XII MIPA 2 · No. Absen: 12</div>
+      <div id="cert-achievement-summary" style="background:rgba(7,11,25,0.75);border-radius:12px;padding:12px;font-size:13px;line-height:1.6;margin-bottom:14px;"></div>
+      <div id="cert-date-line" style="font-size:12px;color:var(--muted);">Tanggal Penyelesaian: -</div>
+    </div>
+  </section>
+
+  <!-- 19. REFLECTION ROOM -->
+  <section id="view-reflection" class="view-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">💭 REFLECTION ROOM — Refleksi Belajar bersama ORDO</h2>
+      <button class="btn btn-ghost btn-sm" onclick="navigateTo('view-den')">← Zombie Den</button>
+    </div>
+    <div class="card-box" style="max-width:780px;width:100%;margin:auto;">
+      <div style="margin-bottom:10px;">
+        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px;">1. Materi matriks apa yang paling mudah dipahami?</label>
+        <select id="ref-q1">
+          <option>Ordo, elemen &amp; bentuk umum matriks</option>
+          <option>Jenis matriks &amp; transpose</option>
+          <option>Penjumlahan &amp; pengurangan matriks</option>
+          <option>Perkalian skalar &amp; perkalian dua matriks</option>
+        </select>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px;">2. Materi apa yang masih terasa sulit?</label>
+        <select id="ref-q2">
+          <option>Perkalian dua matriks (baris × kolom)</option>
+          <option>Soal cerita / kontekstual matriks</option>
+          <option>Determinan &amp; penalaran HOTS</option>
+          <option>Tidak ada, sudah cukup jelas</option>
+        </select>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px;">3. Apakah 3 contoh soal &amp; pembahasan ORDO membantu?</label>
+        <select id="ref-q3">
+          <option>Sangat membantu memahami langkah penyelesaian</option>
+          <option>Cukup membantu</option>
+          <option>Perlu diperbanyak lagi</option>
+        </select>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px;">4. Apakah ZOMATRIKS membuat belajar lebih menarik?</label>
+        <select id="ref-q4">
+          <option>Ya, konsep runner 5 kota membuat semangat</option>
+          <option>Ya, seru dan menantang</option>
+          <option>Lumayan</option>
+        </select>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px;">5. Apa yang ingin kamu tingkatkan setelah menyelesaikan permainan?</label>
+        <textarea id="ref-q5" rows="2" placeholder="Tuliskan catatan atau target belajarmu..."></textarea>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <button class="btn btn-lime" onclick="saveReflectionNote()">💾 Simpan Refleksi</button>
+        <span style="font-size:12.5px;color:var(--lime-bright);">👓 ORDO: "Hebat! Terus asah logika matriksmu di setiap langkah!"</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- AUDIO SETTINGS MODAL -->
+<div id="modal-audio-settings" class="modal-layer">
+  <div class="modal-box" style="max-width:560px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(148,163,184,0.2);padding-bottom:8px;margin-bottom:12px;">
+      <h3 style="margin:0;color:var(--cyan);">🎵 Audio &amp; Sounds — ZOMATRIKS</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeAudioSettingsModal()">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <button class="btn btn-ghost btn-sm" id="btn-toggle-bgm" onclick="ZomatriksAudio.toggleCategory('bgm')">BGM: ON</button>
+      <button class="btn btn-ghost btn-sm" id="btn-toggle-sfx" onclick="ZomatriksAudio.toggleCategory('sfx')">SFX: ON</button>
+      <button class="btn btn-ghost btn-sm" id="btn-toggle-voice" onclick="ZomatriksAudio.toggleCategory('voice')">Voice Ordo: ON</button>
+    </div>
+    <div class="slider-row">
+      <span>Volume Musik</span>
+      <input type="range" min="0" max="100" id="range-bgm-vol" oninput="ZomatriksAudio.setVolume('bgm', this.value)" />
+      <span id="val-bgm-vol">60%</span>
+    </div>
+    <div class="slider-row">
+      <span>Volume Sound Effects</span>
+      <input type="range" min="0" max="100" id="range-sfx-vol" oninput="ZomatriksAudio.setVolume('sfx', this.value)" />
+      <span id="val-sfx-vol">80%</span>
+    </div>
+    <div class="slider-row">
+      <span>Volume Voice Ordo</span>
+      <input type="range" min="0" max="100" id="range-voice-vol" oninput="ZomatriksAudio.setVolume('voice', this.value)" />
+      <span id="val-voice-vol">90%</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+      <button class="btn btn-lime btn-sm" onclick="ZomatriksAudio.testArcadeAudio()">🔊 Tes BGM &amp; SFX</button>
+      <button class="btn btn-purple btn-sm" onclick="ZomatriksAudio.speakOrdo('Siap berlari bersama Zomi dan Ordo di ZOMATRIKS!')">🗣️ Tes Suara Ordo</button>
+    </div>
+  </div>
+</div>
+
+<!-- REFERENCE MODAL (ZOMBIE TSUNAMI VISUAL & ARCADE AUDIO REFERENCE) -->
+<div id="modal-reference" class="modal-layer">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(148,163,184,0.2);padding-bottom:8px;margin-bottom:12px;">
+      <h3 style="margin:0;color:var(--yellow);">📚 Referensi Visual &amp; Audio ZOMATRIKS</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeReferenceModal()">✕</button>
+    </div>
+    <div style="font-size:13px;line-height:1.65;color:#e2e8f0;">
+      <p><strong>Referensi Visual &amp; Genre Gameplay:</strong> Terinspirasi dari dinamika side-scrolling runner, gerombolan zombie kartun yang membesar, kendaraan/rintangan jalanan, serta tempo arcade <strong>Zombie Tsunami</strong> sebagai referensi visual dan ritme permainan—dengan seluruh karakter original <strong>ZOMI</strong>, <strong>ORDO</strong>, <strong>HORDE</strong>, dan <strong>NULL KING</strong> serta latar 5 kota Indonesia.</p>
+      <p><strong>Referensi Audio / Sounds:</strong> Komposisi Web Audio API synthesizer original bergaya arcade chase yang ceria &amp; energik (tanpa menyalin aset berhak cipta), dikombinasikan dengan Web Speech API untuk narasi <strong>ORDO</strong>. Jika ingin menambahkan file audio eksternal (mis. <code>audio/bgm-city.mp3</code> atau <code>audio/sfx-jump.mp3</code>), cukup sediakan folder <code>audio/</code> di direktori yang sama dengan <code>index.html</code>.</p>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE / RESULT MODAL -->
+<div id="modal-runner-state" class="modal-layer">
+  <div class="modal-box" style="max-width:480px;text-align:center;">
+    <h2 id="rstate-title" style="margin:0 0 8px;color:var(--lime-bright);">Status</h2>
+    <p id="rstate-desc" style="color:#cbd5e1;font-size:13.5px;line-height:1.6;"></p>
+    <div id="rstate-actions" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px;"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+ * 1. ORIENTATION SYSTEM — SMARTPHONE PORTRAIT GUARD (NOT LAPTOP / TABLET)
+ * ========================================================================= */
+function isSmartphoneDevice() {
+  const ua = navigator.userAgent || '';
+  const isTabletUA = /iPad|Tablet|PlayBook|Silk/i.test(ua) ||
+    (/Android/i.test(ua) && !/Mobile/i.test(ua));
+  if (isTabletUA) return false;
+  const isMobileUA = /Android.*Mobile|iPhone|iPod|Windows Phone/i.test(ua);
+  const coarseSmall = window.matchMedia && window.matchMedia('(pointer: coarse)').matches && Math.min(window.screen.width || window.innerWidth, window.screen.height || window.innerHeight) <= 520;
+  return isMobileUA || coarseSmall;
+}
+
+function checkSmartphoneOrientation(notify = false) {
+  const guard = document.getElementById('orientation-screen');
+  if (!guard) return;
+  const portraitNow = window.innerHeight > window.innerWidth;
+  if (isSmartphoneDevice() && portraitNow) {
+    guard.classList.add('show-guard');
+    if (typeof runLoopActive !== 'undefined' && runLoopActive && !runPaused) {
+      runPaused = true;
+      showToast('Game dijeda: putar HP ke posisi landscape!');
+    }
+    if (notify) showToast('Masih portrait — putar HP ke samping (landscape).');
+  } else {
+    guard.classList.remove('show-guard');
+    if (notify) showToast('Posisi landscape terdeteksi!');
+  }
+}
+
+window.addEventListener('resize', () => checkSmartphoneOrientation(false));
+window.addEventListener('orientationchange', () => checkSmartphoneOrientation(false));
+
+/* =========================================================================
+ * 2. AUDIO ENGINE — ARCADE BGM PER MOOD, SFX & ORDO VOICE
+ * ========================================================================= */
+const ZomatriksAudio = (() => {
+  let audioCtx = null;
+  let masterGain = null;
+  let bgmGain = null;
+  let sfxGain = null;
+  let voiceGain = null;
+
+  let activeMood = null;
+  let seqInterval = null;
+  let seqStep = 0;
+  let duckingActive = false;
+
+  const cfg = {
+    bgmOn: true,
+    sfxOn: true,
+    voiceOn: true,
+    mutedAll: false,
+    bgmVol: 0.6,
+    sfxVol: 0.8,
+    voiceVol: 0.9
+  };
+
+  function loadAudioCfg() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('zomatriks_audio_cfg_v1') || 'null');
+      if (saved) Object.assign(cfg, saved);
+    } catch (_) {}
+    syncAudioControls();
+  }
+
+  function saveAudioCfg() {
+    try {
+      localStorage.setItem('zomatriks_audio_cfg_v1', JSON.stringify(cfg));
+    } catch (_) {}
+    syncAudioControls();
+  }
+
+  function syncAudioControls() {
+    const lblMenu = document.getElementById('menu-audio-btn-txt');
+    if (lblMenu) {
+      const on = !cfg.mutedAll && cfg.bgmOn;
+      lblMenu.textContent = on ? '🔊 Audio: ON' : '🔇 Audio: OFF';
+    }
+    const b1 = document.getElementById('btn-toggle-bgm');
+    const b2 = document.getElementById('btn-toggle-sfx');
+    const b3 = document.getElementById('btn-toggle-voice');
+    if (b1) b1.textContent = `BGM: ${cfg.bgmOn ? 'ON' : 'OFF'}`;
+    if (b2) b2.textContent = `SFX: ${cfg.sfxOn ? 'ON' : 'OFF'}`;
+    if (b3) b3.textContent = `Voice Ordo: ${cfg.voiceOn ? 'ON' : 'OFF'}`;
+
+    const rB = document.getElementById('range-bgm-vol');
+    const rS = document.getElementById('range-sfx-vol');
+    const rV = document.getElementById('range-voice-vol');
+    if (rB) rB.value = Math.round(cfg.bgmVol * 100);
+    if (rS) rS.value = Math.round(cfg.sfxVol * 100);
+    if (rV) rV.value = Math.round(cfg.voiceVol * 100);
+
+    const vB = document.getElementById('val-bgm-vol');
+    const vS = document.getElementById('val-sfx-vol');
+    const vV = document.getElementById('val-voice-vol');
+    if (vB) vB.textContent = `${Math.round(cfg.bgmVol * 100)}%`;
+    if (vS) vS.textContent = `${Math.round(cfg.sfxVol * 100)}%`;
+    if (vV) vV.textContent = `${Math.round(cfg.voiceVol * 100)}%`;
+  }
+
+  function ensureCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      bgmGain = audioCtx.createGain();
+      sfxGain = audioCtx.createGain();
+      voiceGain = audioCtx.createGain();
+      bgmGain.connect(masterGain);
+      sfxGain.connect(masterGain);
+      voiceGain.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+      updateGains();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function updateGains() {
+    if (!audioCtx || !masterGain) return;
+    const now = audioCtx.currentTime;
+    masterGain.gain.setTargetAtTime(cfg.mutedAll ? 0 : 1, now, 0.05);
+    bgmGain.gain.setTargetAtTime(cfg.bgmOn ? cfg.bgmVol * (duckingActive ? 0.22 : 1) : 0, now, 0.16);
+    sfxGain.gain.setTargetAtTime(cfg.sfxOn ? cfg.sfxVol : 0, now, 0.03);
+    voiceGain.gain.setTargetAtTime(cfg.voiceOn ? cfg.voiceVol : 0, now, 0.05);
+  }
+
+  function unlockAndStart(mood = null) {
+    ensureCtx();
+    if (mood) setMood(mood);
+    else if (!activeMood) setMood('menu');
+    else updateGains();
+  }
+
+  const MOODS = {
+    menu: { ms: 240, wave: 'triangle', notes: [261.63, 329.63, 392.0, 523.25, 440.0, 392.0, 329.63, 392.0] },
+    den: { ms: 290, wave: 'sine', notes: [220.0, 277.18, 329.63, 440.0, 329.63, 277.18, 246.94, 329.63] },
+    matrix: { ms: 340, wave: 'sine', notes: [293.66, 369.99, 440.0, 587.33, 440.0, 369.99, 329.63, 392.0] },
+    run: { ms: 175, wave: 'sawtooth', notes: [196.0, 261.63, 329.63, 392.0, 293.66, 349.23, 392.0, 523.25] },
+    recruit: { ms: 155, wave: 'square', notes: [261.63, 392.0, 523.25, 659.25, 523.25, 440.0, 523.25, 783.99] },
+    final: { ms: 150, wave: 'sawtooth', notes: [146.83, 220.0, 174.61, 261.63, 164.81, 246.94, 146.83, 293.66] },
+    victory: { ms: 210, wave: 'triangle', notes: [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 659.25, 783.99] },
+    gameover: { ms: 410, wave: 'triangle', notes: [220.0, 196.0, 174.61, 164.81, 146.83, 130.81, 123.47, 110.0] }
+  };
+
+  function triggerStepNote(freq, durSec, wave) {
+    if (!audioCtx || !cfg.bgmOn || cfg.mutedAll) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, now);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(wave === 'sawtooth' || wave === 'square' ? 980 : 2300, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(bgmGain);
+    osc.start(now);
+    osc.stop(now + durSec + 0.02);
+  }
+
+  function setMood(mood) {
+    if (!MOODS[mood]) return;
+    if (activeMood === mood && seqInterval) {
+      updateGains();
+      return;
+    }
+    activeMood = mood;
+    seqStep = 0;
+    if (seqInterval) {
+      clearInterval(seqInterval);
+      seqInterval = null;
+    }
+    ensureCtx();
+    updateGains();
+    const pat = MOODS[mood];
+    const tick = () => {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const n = pat.notes[seqStep % pat.notes.length];
+      triggerStepNote(n, (pat.ms / 1000) * 0.9, pat.wave);
+      seqStep++;
+    };
+    tick();
+    seqInterval = setInterval(tick, pat.ms);
+  }
+
+  function playSfx(type) {
+    if (!cfg.sfxOn || cfg.mutedAll) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+
+    const tone = (f0, f1, dur, wave = 'sine', vol = 0.24, delay = 0) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(f0, now + delay);
+      if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(45, f1), now + delay + dur);
+      g.gain.setValueAtTime(0.001, now + delay);
+      g.gain.linearRampToValueAtTime(vol, now + delay + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+      osc.connect(g);
+      g.connect(sfxGain);
+      osc.start(now + delay);
+      osc.stop(now + delay + dur + 0.02);
+    };
+
+    switch (type) {
+      case 'click': tone(540, 720, 0.07, 'triangle', 0.22); break;
+      case 'runStep': tone(140, 78, 0.05, 'triangle', 0.13); break;
+      case 'jump': tone(230, 590, 0.15, 'sine', 0.25); break;
+      case 'land': tone(155, 68, 0.07, 'triangle', 0.17); break;
+      case 'coin':
+        tone(900, 900, 0.06, 'sine', 0.22, 0);
+        tone(1200, 1200, 0.11, 'sine', 0.22, 0.06);
+        break;
+      case 'recruit':
+        tone(392, 523.25, 0.12, 'triangle', 0.26, 0);
+        tone(523.25, 783.99, 0.18, 'sine', 0.26, 0.1);
+        break;
+      case 'correct':
+        tone(523.25, 523.25, 0.09, 'triangle', 0.26, 0);
+        tone(659.25, 659.25, 0.09, 'triangle', 0.26, 0.08);
+        tone(783.99, 783.99, 0.18, 'triangle', 0.28, 0.16);
+        break;
+      case 'wrong':
+        tone(250, 165, 0.18, 'sawtooth', 0.22, 0);
+        tone(160, 105, 0.24, 'sawtooth', 0.22, 0.14);
+        break;
+      case 'gate': tone(220, 880, 0.28, 'sine', 0.24); break;
+      case 'reward':
+        tone(587.33, 880, 0.16, 'triangle', 0.25, 0);
+        tone(880, 1174.66, 0.2, 'sine', 0.25, 0.12);
+        break;
+      case 'bossHit': tone(120, 62, 0.26, 'sawtooth', 0.3); break;
+      default: tone(480, 560, 0.07, 'sine', 0.2);
+    }
+  }
+
+  function speakOrdo(line) {
+    if (!cfg.voiceOn || cfg.mutedAll) return;
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(line);
+      u.lang = 'id-ID';
+      u.pitch = 1.15;
+      u.rate = 1.03;
+      u.volume = Math.min(1, Math.max(0, cfg.voiceVol));
+      duckingActive = true;
+      updateGains();
+      u.onend = () => { duckingActive = false; updateGains(); };
+      u.onerror = () => { duckingActive = false; updateGains(); };
+      window.speechSynthesis.speak(u);
+    } catch (_) {
+      duckingActive = false;
+      updateGains();
+    }
+  }
+
+  function toggleCategory(cat) {
+    if (cat === 'bgm') cfg.bgmOn = !cfg.bgmOn;
+    if (cat === 'sfx') cfg.sfxOn = !cfg.sfxOn;
+    if (cat === 'voice') cfg.voiceOn = !cfg.voiceOn;
+    saveAudioCfg();
+    updateGains();
+    playSfx('click');
+  }
+
+  function toggleMuteAll() {
+    ensureCtx();
+    cfg.mutedAll = !cfg.mutedAll;
+    if (!cfg.mutedAll && !activeMood) setMood('menu');
+    saveAudioCfg();
+    updateGains();
+    if (!cfg.mutedAll) playSfx('click');
+  }
+
+  function setVolume(cat, val) {
+    const num = Number(val) / 100;
+    if (cat === 'bgm') cfg.bgmVol = num;
+    if (cat === 'sfx') cfg.sfxVol = num;
+    if (cat === 'voice') cfg.voiceVol = num;
+    saveAudioCfg();
+    updateGains();
+  }
+
+  function testArcadeAudio() {
+    unlockAndStart(activeMood || 'menu');
+    playSfx('recruit');
+    speakOrdo('Audio arcade ZOMATRIKS aktif dan siap mengiringi petualanganmu.');
+  }
+
+  loadAudioCfg();
+  return { unlockAndStart, setMood, playSfx, speakOrdo, toggleCategory, toggleMuteAll, setVolume, testArcadeAudio };
+})();
+
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => {
+  window.addEventListener(ev, () => ZomatriksAudio.unlockAndStart(), { passive: true });
+});
+
+/* =========================================================================
+ * 3. CURRICULUM DATA — 5 CITIES, 10 MISSIONS, 25 BABAK 1 + 25 HOTS BABAK 2
+ * ========================================================================= */
+const CITIES_AND_MISSIONS = [
+  {
+    id: 1, city: 'Bandung', levelNo: 1, missionNo: 1,
+    code: 'M1', name: 'Matrix Awakening',
+    topic: 'Pengertian, Bentuk Umum, Baris, Kolom & Penulisan Matriks',
+    goal: 'Memahami pengertian matriks, susunan baris & kolom, serta bentuk umum matriks.',
+    concept: 'Matriks adalah susunan bilangan dalam baris (m) dan kolom (n) yang diapit tanda kurung siku atau kurung biasa.',
+    formula: 'A_{m×n} = [a_{ij}], dengan i = 1,2,...,m (baris) dan j = 1,2,...,n (kolom).',
+    examples: [
+      { q: 'Susunan data 2 baris dan 3 kolom ditulis dengan notasi apa?', step: 'Hitung jumlah baris (m = 2) dan kolom (n = 3), lalu tulis m × n.', formula: 'Ordo = m × n', ans: 'Ordo 2 × 3', why: 'Urutan penulisan selalu baris terlebih dahulu baru kolom.' },
+      { q: 'Pada matriks P berordo 3×2, ada berapa baris yang dimiliki P?', step: 'Angka pertama pada ordo 3×2 menunjukkan banyaknya baris.', formula: 'Baris = m', ans: '3 baris', why: 'Indeks pertama menyatakan baris pada matriks.' },
+      { q: 'Bagaimana membaca elemen a_{12}?', step: 'Cari nilai pada pertemuan baris ke-1 dan kolom ke-2.', formula: 'Elemen baris ke-i, kolom ke-j', ans: 'Baris 1, Kolom 2', why: 'Subskrip pertama baris, subskrip kedua kolom.' }
+    ],
+    questions: [
+      { q: 'Di Jalan Braga Bandung, jadwal patroli ZOMI disusun dalam 2 baris dan 4 kolom. Penulisan ordo matriksnya adalah...', opts: ['A. 4 × 2', 'B. 2 × 4', 'C. 8 × 1', 'D. 2 × 2', 'E. 4 × 4'], ans: 1, exp: 'Baris = 2 dan kolom = 4, sehingga ordonya 2 × 4.' },
+      { q: 'Susunan bilangan persegi panjang yang diatur menurut baris dan kolom disebut...', opts: ['A. Vektor satuan', 'B. Matriks', 'C. Determinan', 'D. Skalar', 'E. Fungsi'], ans: 1, exp: 'Definisi dasar matriks adalah susunan bilangan berbentuk baris dan kolom.' },
+      { q: 'Pada matriks A berordo 3 × 5, banyaknya baris pada matriks tersebut adalah...', opts: ['A. 2', 'B. 3', 'C. 5', 'D. 8', 'E. 15'], ans: 1, exp: 'Ordo 3 × 5 berarti 3 baris dan 5 kolom.' }
+    ]
+  },
+  {
+    id: 2, city: 'Bandung', levelNo: 1, missionNo: 2,
+    code: 'M2', name: 'Element Hunt',
+    topic: 'Elemen Matriks, Letak Baris-Kolom, Ordo & Banyak Elemen',
+    goal: 'Menentukan letak elemen, nilai elemen, ordo, dan jumlah seluruh elemen matriks.',
+    concept: 'Setiap anggota matriks disebut elemen. Banyak elemen total adalah hasil kali jumlah baris dan jumlah kolom.',
+    formula: 'Banyak Elemen = m × n; nilai elemen ke-(i,j) = a_{ij}.',
+    examples: [
+      { q: 'Matriks Q = [[4, -2, 9], [1, 7, 0]]. Berapa nilai elemen q_{22}?', step: 'Lihat baris ke-2 ([1, 7, 0]) lalu ambil kolom ke-2.', formula: 'q_{ij} pada baris i, kolom j', ans: '7', why: 'Angka 7 berada tepat di baris ke-2 dan kolom ke-2.' },
+      { q: 'Berapa banyak elemen pada matriks ordo 3 × 4?', step: 'Kalikan jumlah baris (3) dengan jumlah kolom (4).', formula: 'N = m × n', ans: '12 elemen', why: '3 × 4 = 12 sel elemen.' },
+      { q: 'Di mana letak elemen bernilai -2 pada Q = [[4, -2, 9], [1, 7, 0]]?', step: 'Berada pada baris ke-1 dan kolom ke-2.', formula: 'Posisi (i,j)', ans: 'Baris 1, Kolom 2', why: 'Pada baris pertama, -2 adalah angka kedua.' }
+    ],
+    questions: [
+      { q: 'Diketahui matriks B = [[6, -3, 8], [2, 11, -5]]. Nilai elemen b_{22} adalah...', opts: ['A. -3', 'B. 2', 'C. 8', 'D. 11', 'E. -5'], ans: 3, exp: 'Baris ke-2 kolom ke-2 dari matriks B adalah 11.' },
+      { q: 'Sebuah papan skor dekat Gedung Sate berbentuk matriks ordo 4 × 3. Banyak seluruh elemen matriks adalah...', opts: ['A. 7', 'B. 10', 'C. 12', 'D. 16', 'E. 24'], ans: 2, exp: '4 × 3 = 12 elemen.' }
+    ]
+  },
+  {
+    id: 3, city: 'Yogyakarta', levelNo: 2, missionNo: 3,
+    code: 'M3', name: 'Matrix Classification',
+    topic: 'Matriks Baris, Kolom, Persegi, Nol & Identitas',
+    goal: 'Mengenali jenis-jenis matriks khusus berdasarkan bentuk dan elemennya.',
+    concept: 'Matriks baris punya 1 baris, matriks kolom punya 1 kolom, matriks persegi m = n, matriks nol semua 0, matriks identitas berdiagonal 1.',
+    formula: 'I_2 = [[1, 0], [0, 1]], I_3 = [[1,0,0],[0,1,0],[0,0,1]].',
+    examples: [
+      { q: 'Matriks berordo 3 × 3 disebut matriks apa?', step: 'Jumlah baris (3) sama dengan jumlah kolom (3).', formula: 'm = n', ans: 'Matriks persegi', why: 'Ciri matriks persegi adalah banyak baris sama dengan kolom.' },
+      { q: 'Matriks [[1, 0], [0, 1]] dinamakan...', step: 'Diagonal utama bernilai 1 dan elemen lain 0.', formula: 'I_n', ans: 'Matriks identitas', why: 'Matriks identitas bersifat netral pada perkalian matriks persegi.' },
+      { q: 'Matriks [[0, 0], [0, 0]] disebut...', step: 'Semua entrinya bernilai nol.', formula: 'O', ans: 'Matriks nol', why: 'Setiap elemennya sama dengan 0.' }
+    ],
+    questions: [
+      { q: 'Matriks yang hanya terdiri atas satu kolom disebut...', opts: ['A. Matriks baris', 'B. Matriks kolom', 'C. Matriks identitas', 'D. Matriks skalar', 'E. Matriks nol'], ans: 1, exp: 'Matriks dengan satu kolom (ordo m × 1) disebut matriks kolom.' },
+      { q: 'Matriks identitas ordo 2 × 2 adalah...', opts: ['A. [[1, 1], [1, 1]]', 'B. [[1, 0], [0, 1]]', 'C. [[0, 1], [1, 0]]', 'D. [[2, 0], [0, 2]]', 'E. [[0, 0], [0, 0]]'], ans: 1, exp: 'Diagonal utama bernilai 1 dan lainnya 0.' },
+      { q: 'Matriks [[5, -1, 4]] memiliki satu baris sehingga disebut...', opts: ['A. Matriks kolom', 'B. Matriks persegi', 'C. Matriks baris', 'D. Matriks diagonal', 'E. Matriks nol'], ans: 2, exp: 'Memiliki 1 baris (ordo 1 × 3) sehingga disebut matriks baris.' }
+    ]
+  },
+  {
+    id: 4, city: 'Yogyakarta', levelNo: 2, missionNo: 4,
+    code: 'M4', name: 'Transpose Challenge',
+    topic: 'Matriks Diagonal, Skalar, Segitiga & Transpose',
+    goal: 'Memahami matriks diagonal, skalar, segitiga, dan transpose matriks.',
+    concept: 'Transpose (A^T) mengubah baris menjadi kolom dan kolom menjadi baris.',
+    formula: '(A^T)_{ij} = a_{ji}.',
+    examples: [
+      { q: 'Transpose dari A = [[1, 4], [2, 5]] adalah...', step: 'Baris [1, 4] menjadi kolom pertama, [2, 5] menjadi kolom kedua.', formula: '(A^T)_{ij} = a_{ji}', ans: '[[1, 2], [4, 5]]', why: 'Menukar posisi baris dan kolom secara simetris terhadap diagonal utama.' },
+      { q: 'Jika matriks M berordo 2 × 3, berapa ordo M^T?', step: 'Tukar m dan n menjadi n × m.', formula: 'Ordo(A^T) = n × m', ans: '3 × 2', why: '2 baris menjadi 2 kolom, 3 kolom menjadi 3 baris.' },
+      { q: 'Matriks persegi dengan elemen nol di bawah diagonal utama disebut...', step: 'Elemen tidak nol berada di atas/pada diagonal utama.', formula: 'Segitiga atas', ans: 'Matriks segitiga atas', why: 'Bentuk segitiga terbentuk di bagian atas diagonal utama.' }
+    ],
+    questions: [
+      { q: 'Diketahui matriks K = [[2, 7, 9], [3, 1, 6]]. Ordo dari transpose K (K^T) adalah...', opts: ['A. 2 × 3', 'B. 3 × 2', 'C. 2 × 2', 'D. 3 × 3', 'E. 1 × 6'], ans: 1, exp: 'K berordo 2 × 3, maka K^T berordo 3 × 2.' },
+      { q: 'Jika P = [[4, 8], [0, 6]], elemen (1,2) dari P^T adalah...', opts: ['A. 4', 'B. 8', 'C. 0', 'D. 6', 'E. -8'], ans: 2, exp: '(P^T)_{12} = P_{21} = 0.' }
+    ]
+  },
+  {
+    id: 5, city: 'Surabaya', levelNo: 3, missionNo: 5,
+    code: 'M5', name: 'Addition Rush',
+    topic: 'Pengertian, Syarat, Rumus & Penjumlahan Elemen Seletak',
+    goal: 'Menjumlahkan dua matriks yang berordo sama pada elemen seletak.',
+    concept: 'Dua matriks dapat dijumlahkan jika memiliki ordo yang sama. Jumlahnya diperoleh dengan menjumlahkan elemen-elemen seletak.',
+    formula: '(A + B)_{ij} = a_{ij} + b_{ij}.',
+    examples: [
+      { q: '[[3, 2], [1, 5]] + [[4, 1], [6, 2]] = ?', step: 'Jumlahkan tiap elemen yang posisinya sama.', formula: 'a_{ij} + b_{ij}', ans: '[[7, 3], [7, 7]]', why: '3+4=7, 2+1=3, 1+6=7, 5+2=7.' },
+      { q: 'Apa syarat utama penjumlahan dua matriks?', step: 'Cek ukuran baris dan kolom kedua matriks.', formula: 'Ordo A = Ordo B', ans: 'Ordo harus sama', why: 'Tanpa ordo sama, ada elemen yang tidak memiliki pasangan seletak.' },
+      { q: 'Hitung [[8, -3]] + [[2, 7]].', step: '8 + 2 = 10 dan -3 + 7 = 4.', formula: 'a_{1j} + b_{1j}', ans: '[[10, 4]]', why: 'Penjumlahan bilangan bulat seletak.' }
+    ],
+    questions: [
+      { q: 'Hasil dari [[5, -2], [3, 4]] + [[2, 7], [-1, 6]] adalah...', opts: ['A. [[7, 5], [2, 10]]', 'B. [[7, 5], [4, 10]]', 'C. [[3, -9], [2, 10]]', 'D. [[7, 9], [2, 10]]', 'E. [[6, 5], [2, 9]]'], ans: 0, exp: '5+2=7, -2+7=5, 3+(-1)=2, 4+6=10 → [[7, 5], [2, 10]].' },
+      { q: 'Syarat agar matriks X dan Y dapat dijumlahkan adalah...', opts: ['A. Keduanya matriks persegi', 'B. Keduanya berordo sama', 'C. Determinannya tidak nol', 'D. Elemennya positif', 'E. Berbentuk kolom'], ans: 1, exp: 'Penjumlahan matriks mensyaratkan ordo kedua matriks sama.' },
+      { q: 'Hasil dari [[1, 4], [2, 0]] + [[6, -1], [3, 9]] adalah...', opts: ['A. [[7, 3], [5, 9]]', 'B. [[7, 5], [5, 9]]', 'C. [[5, 3], [5, 9]]', 'D. [[7, 3], [-1, 9]]', 'E. [[8, 3], [5, 9]]'], ans: 0, exp: '[[1+6, 4+(-1)], [2+3, 0+9]] = [[7, 3], [5, 9]].' }
+    ]
+  },
+  {
+    id: 6, city: 'Surabaya', levelNo: 3, missionNo: 6,
+    code: 'M6', name: 'Missing Numbers',
+    topic: 'Menentukan Elemen Belum Diketahui & Soal Cerita Penjumlahan',
+    goal: 'Menyelesaikan persamaan penjumlahan matriks dan soal cerita.',
+    concept: 'Samakan setiap elemen seletak untuk membentuk persamaan sederhana dan cari nilai variabel.',
+    formula: 'a_{ij} + b_{ij} = c_{ij} ⇒ a_{ij} = c_{ij} - b_{ij}.',
+    examples: [
+      { q: 'Jika [x + 3, 5] + [2, 1] = [8, 6], berapakah x?', step: 'x + 3 + 2 = 8 → x + 5 = 8 → x = 3.', formula: 'x + 5 = 8', ans: 'x = 3', why: 'Persamaan elemen pertama memenuhi 3 + 3 + 2 = 8.' },
+      { q: 'Penjualan tiket Suramadu pagi [[12, 8]] dan sore [[15, 10]]. Totalnya?', step: 'Jumlahkan elemen seletak.', formula: 'Total = Pagi + Sore', ans: '[[27, 18]]', why: '12+15 = 27 dan 8+10 = 18.' },
+      { q: 'Jika y + 4 = 11, nilai y adalah...', step: 'Kurangkan 11 dengan 4.', formula: 'y = 11 - 4', ans: '7', why: '7 + 4 = 11.' }
+    ],
+    questions: [
+      { q: 'Jika [[x, 3], [2, y]] + [[4, 1], [5, 2]] = [[9, 4], [7, 8]], nilai x + y adalah...', opts: ['A. 9', 'B. 11', 'C. 12', 'D. 13', 'E. 14'], ans: 1, exp: 'x + 4 = 9 → x = 5; y + 2 = 8 → y = 6; maka x + y = 11.' },
+      { q: 'Di Surabaya, stok koin hari ke-1 [[10, 14]] dan hari ke-2 [[8, 6]]. Total stok kedua hari adalah...', opts: ['A. [[18, 20]]', 'B. [[2, 8]]', 'C. [[18, 18]]', 'D. [[16, 20]]', 'E. [[20, 18]]'], ans: 0, exp: '10+8 = 18 dan 14+6 = 20 → [[18, 20]].' }
+    ]
+  },
+  {
+    id: 7, city: 'Jakarta', levelNo: 4, missionNo: 7,
+    code: 'M7', name: 'Subtraction Dash',
+    topic: 'Pengertian, Syarat, Rumus & Pengurangan Elemen Seletak',
+    goal: 'Mengurangkan dua matriks berordo sama dengan teliti.',
+    concept: 'Pengurangan matriks dilakukan pada elemen yang seletak untuk dua matriks berordo sama.',
+    formula: '(A - B)_{ij} = a_{ij} - b_{ij}.',
+    examples: [
+      { q: '[[10, 7], [6, 9]] - [[4, 2], [8, 3]] = ?', step: 'Kurangkan elemen seletak: 10-4, 7-2, 6-8, 9-3.', formula: 'a_{ij} - b_{ij}', ans: '[[6, 5], [-2, 6]]', why: '6 - 8 menghasilkan -2.' },
+      { q: 'Apakah A - B selalu sama dengan B - A?', step: 'Uji dengan contoh angka berbeda.', formula: 'A - B ≠ B - A', ans: 'Tidak selalu sama', why: 'Pengurangan tidak bersifat komutatif.' },
+      { q: 'Hitung [[5, 5]] - [[5, 5]].', step: 'Kurangkan tiap elemen dengan dirinya sendiri.', formula: 'A - A = O', ans: '[[0, 0]]', why: 'Selisih bilangan yang sama adalah 0.' }
+    ],
+    questions: [
+      { q: 'Hasil dari [[8, 6], [5, -2]] - [[3, 9], [2, -4]] adalah...', opts: ['A. [[5, -3], [3, 2]]', 'B. [[5, 15], [3, -6]]', 'C. [[11, -3], [7, 2]]', 'D. [[5, -3], [7, -6]]', 'E. [[4, -3], [3, 2]]'], ans: 0, exp: '8-3=5, 6-9=-3, 5-2=3, -2-(-4)=2 → [[5, -3], [3, 2]].' },
+      { q: 'Syarat agar pengurangan matriks P - Q dapat dilakukan adalah...', opts: ['A. Ordo P dan Q sama', 'B. P matriks identitas', 'C. Elemen Q semuanya nol', 'D. Ordo 3×3 saja', 'E. P dan Q simetris'], ans: 0, exp: 'Pengurangan matriks hanya berlaku untuk matriks berordo sama.' },
+      { q: 'Hasil dari [[12, 4], [1, 7]] - [[5, 1], [4, 2]] adalah...', opts: ['A. [[7, 3], [-3, 5]]', 'B. [[7, 5], [3, 5]]', 'C. [[17, 3], [-3, 5]]', 'D. [[7, 3], [5, 9]]', 'E. [[6, 3], [-3, 5]]'], ans: 0, exp: '12-5=7, 4-1=3, 1-4=-3, 7-2=5 → [[7, 3], [-3, 5]].' }
+    ]
+  },
+  {
+    id: 8, city: 'Jakarta', levelNo: 4, missionNo: 8,
+    code: 'M8', name: 'Matrix Puzzle',
+    topic: 'Menentukan Matriks Tidak Diketahui & Analisis Operasi Campuran',
+    goal: 'Menyelesaikan operasi gabungan penjumlahan-pengurangan dan soal cerita.',
+    concept: 'Kerjakan penjumlahan dan pengurangan matriks sesuai urutan operasi pada elemen seletak.',
+    formula: 'Jika A - X = B, maka X = A - B.',
+    examples: [
+      { q: 'Jika [[6, 4]] - X = [[2, 1]], tentukan matriks X.', step: 'X = [[6, 4]] - [[2, 1]] = [[4, 3]].', formula: 'X = A - B', ans: '[[4, 3]]', why: '[[6, 4]] - [[4, 3]] = [[2, 1]].' },
+      { q: 'Hitung [[3, 5]] + [[2, 1]] - [[1, 4]].', step: '[[5, 6]] - [[1, 4]] = [[4, 2]].', formula: 'A + B - C', ans: '[[4, 2]]', why: 'Langkah berurutan pada setiap elemen seletak.' },
+      { q: 'Di Sudirman Jakarta ada 20 unit, keluar 7 unit lalu masuk 3 unit. Sisa unit?', step: '20 - 7 + 3 = 16.', formula: 'Awal - Keluar + Masuk', ans: '16 unit', why: '13 + 3 = 16.' }
+    ],
+    questions: [
+      { q: 'Diketahui A = [[4, 2], [3, 7]], B = [[1, 3], [2, 1]], C = [[2, 0], [1, 4]]. Hasil dari A + B - C adalah...', opts: ['A. [[3, 5], [4, 4]]', 'B. [[3, 5], [6, 12]]', 'C. [[7, 5], [4, 4]]', 'D. [[3, -1], [4, 4]]', 'E. [[2, 5], [4, 4]]'], ans: 0, exp: 'A+B = [[5, 5], [5, 8]]; kurangi C = [[2, 0], [1, 4]] → [[3, 5], [4, 4]].' },
+      { q: 'Jika [[9, 6]] - M = [[4, 2]], matriks M adalah...', opts: ['A. [[5, 4]]', 'B. [[13, 8]]', 'C. [[-5, -4]]', 'D. [[5, 8]]', 'E. [[4, 4]]'], ans: 0, exp: 'M = [[9, 6]] - [[4, 2]] = [[5, 4]].' }
+    ]
+  },
+  {
+    id: 9, city: 'Tangerang', levelNo: 5, missionNo: 9,
+    code: 'M9', name: 'Scalar Power',
+    topic: 'Perkalian Skalar dengan Matriks & Penerapannya',
+    goal: 'Mengalikan setiap elemen matriks dengan bilangan skalar k.',
+    concept: 'Perkalian skalar k dengan matriks A mengalikan setiap elemen a_{ij} dengan k tanpa mengubah ordo.',
+    formula: '(k·A)_{ij} = k · a_{ij}.',
+    examples: [
+      { q: 'Hitung 3 × [[2, -1], [0, 4]].', step: 'Kalikan 3 dengan 2, -1, 0, dan 4.', formula: 'k · a_{ij}', ans: '[[6, -3], [0, 12]]', why: 'Setiap elemen dikalikan skalar 3.' },
+      { q: 'Di Pasar Lama Tangerang, 2 paket masing-masing berisi [[5, 3]] barang. Totalnya?', step: '2 × [[5, 3]] = [[10, 6]].', formula: '2 · A', ans: '[[10, 6]]', why: '2×5 = 10 dan 2×3 = 6.' },
+      { q: 'Hitung (-1) × [[7, -2]].', step: 'Ubah tanda setiap elemen.', formula: '-1 · A', ans: '[[-7, 2]]', why: '(-1)(7) = -7 dan (-1)(-2) = 2.' }
+    ],
+    questions: [
+      { q: 'Hasil dari 3 × [[2, -4], [5, 1]] adalah...', opts: ['A. [[6, -12], [15, 3]]', 'B. [[5, -1], [8, 4]]', 'C. [[6, 12], [15, 3]]', 'D. [[2, -12], [5, 3]]', 'E. [[6, -12], [5, 1]]'], ans: 0, exp: '3×2=6, 3×(-4)=-12, 3×5=15, 3×1=3 → [[6, -12], [15, 3]].' },
+      { q: 'Jika k = 2 dan A = [[1, 3], [2, 0]], maka 2A adalah...', opts: ['A. [[2, 6], [4, 0]]', 'B. [[3, 5], [4, 2]]', 'C. [[2, 3], [2, 0]]', 'D. [[1, 6], [4, 0]]', 'E. [[2, 6], [2, 0]]'], ans: 0, exp: 'Setiap elemen A dikalikan 2 → [[2, 6], [4, 0]].' },
+      { q: 'Di Tangerang, produksi 4 hari masing-masing [[3, 2]] unit. Total produksi adalah...', opts: ['A. [[12, 8]]', 'B. [[7, 6]]', 'C. [[12, 2]]', 'D. [[3, 8]]', 'E. [[10, 8]]'], ans: 0, exp: '4 × [[3, 2]] = [[12, 8]].' }
+    ]
+  },
+  {
+    id: 10, city: 'Tangerang', levelNo: 5, missionNo: 10,
+    code: 'M10', name: 'Matrix Multiplication',
+    topic: 'Syarat, Ordo Hasil & Perkalian Dua Matriks',
+    goal: 'Menentukan ordo hasil dan menghitung perkalian dua matriks dengan aturan baris × kolom.',
+    concept: 'Matriks A (m × n) dapat dikalikan dengan B (n × p) karena kolom A sama dengan baris B, menghasilkan ordo m × p.',
+    formula: '(AB)_{ik} = a_{i1}b_{1k} + a_{i2}b_{2k} + ... + a_{in}b_{nk}.',
+    examples: [
+      { q: 'Jika A berordo 2 × 3 dan B berordo 3 × 2, berapa ordo A × B?', step: 'Kolom A = 3 sama dengan baris B = 3; ordo hasil = 2 × 2.', formula: '(m×n)·(n×p) ⇒ (m×p)', ans: '2 × 2', why: 'Diambil jumlah baris matriks pertama (2) dan kolom matriks kedua (2).' },
+      { q: 'Hitung [[1, 2], [0, 1]] × [[3], [4]].', step: 'Baris 1: 1(3)+2(4) = 11; Baris 2: 0(3)+1(4) = 4.', formula: 'Baris × Kolom', ans: '[[11], [4]]', why: 'Perkalian baris pertama dan kedua dengan satu kolom.' },
+      { q: 'Apakah A × B selalu sama dengan B × A?', step: 'Cek sifat perkalian matriks.', formula: 'AB ≠ BA (umumnya)', ans: 'Tidak selalu sama', why: 'Perkalian matriks umumnya tidak komutatif.' }
+    ],
+    questions: [
+      { q: 'Matriks P berordo 2 × 4 dan matriks Q berordo 4 × 3. Ordo hasil perkalian P × Q adalah...', opts: ['A. 4 × 4', 'B. 2 × 3', 'C. 2 × 4', 'D. 4 × 3', 'E. 8 × 12'], ans: 1, exp: '4 = 4 (syarat terpenuhi), ordo hasil adalah 2 × 3.' },
+      { q: 'Hasil dari [[2, 1], [1, 3]] × [[1], [2]] adalah...', opts: ['A. [[4], [7]]', 'B. [[3], [5]]', 'C. [[4, 7]]', 'D. [[2], [6]]', 'E. [[5], [7]]'], ans: 0, exp: 'Baris 1: 2(1)+1(2) = 4; Baris 2: 1(1)+3(2) = 7 → [[4], [7]].' }
+    ]
+  }
+];
+
+/* =========================================================================
+ * 4. BABAK 2 — 25 SOAL HOTS TANGERANG FINAL CHALLENGE (EXACT DISTRIBUTION)
+ *    1-4: Ordo/Elemen/Baris/Kolom (4)
+ *    5-8: Jenis Matriks & Transpose (4)
+ *    9-12: Penjumlahan Matriks (4)
+ *    13-16: Pengurangan Matriks (4)
+ *    17-20: Perkalian Skalar (4)
+ *    21-25: Perkalian Dua Matriks (5)
+ * ========================================================================= */
+const HOTS_25_QUESTIONS = [
+  { cat: 'Ordo & Elemen', q: '1. Sebuah gudang logistik di Tangerang mencatat 3 rak (baris) dan 5 jenis barang (kolom). Jika ditambah 1 kolom catatan harga, ordo matriks baru menjadi...', opts: ['A. 3 × 6', 'B. 6 × 3', 'C. 4 × 5', 'D. 3 × 5', 'E. 5 × 4'], ans: 0, exp: 'Baris tetap 3, kolom menjadi 5 + 1 = 6 → ordo 3 × 6.' },
+  { cat: 'Ordo & Elemen', q: '2. Matriks A = [[12, 15, 18], [9, 6, 3], [21, 24, 27]]. Selisih elemen a_{13} dengan a_{31} adalah...', opts: ['A. 3', 'B. -3', 'C. 9', 'D. -9', 'E. 0'], ans: 1, exp: 'a_{13} = 18 dan a_{31} = 21 → 18 - 21 = -3.' },
+  { cat: 'Ordo & Elemen', q: '3. Jika suatu matriks memiliki 24 elemen dan jumlah barisnya 2 lebih banyak dari jumlah kolomnya, maka banyak kolom matriks adalah...', opts: ['A. 2', 'B. 4', 'C. 6', 'D. 8', 'E. 12'], ans: 1, exp: 'Misal kolom = n, baris = n + 2; n(n+2) = 24 → n = 4 dan baris = 6.' },
+  { cat: 'Ordo & Elemen', q: '4. Seorang siswa menulis matriks ordo 2 × 4 tetapi salah membaca elemen baris ke-2 kolom ke-3 sebagai elemen baris ke-3 kolom ke-2. Mengapa hal itu keliru?', opts: ['A. Ordo selalu persegi', 'B. Baris ke-3 tidak ada pada matriks berordo 2 × 4', 'C. Kolom ke-2 selalu nol', 'D. Elemen harus sama', 'E. Indeks dimulai dari 0'], ans: 1, exp: 'Matriks berordo 2 × 4 hanya memiliki 2 baris, sehingga elemen baris ke-3 tidak terdefinisi.' },
+
+  { cat: 'Jenis & Transpose', q: '5. Transpose dari matriks baris [5, -2, 8, 1] akan membentuk jenis matriks...', opts: ['A. Matriks identitas', 'B. Matriks kolom (4 × 1)', 'C. Matriks persegi (4 × 4)', 'D. Matriks nol', 'E. Matriks skalar'], ans: 1, exp: 'Ordo 1 × 4 ditranspose menjadi 4 × 1 (matriks kolom).' },
+  { cat: 'Jenis & Transpose', q: '6. Jika matriks persegi berordo 3 memiliki elemen diagonal utama semuanya 4 dan elemen lain 0, matriks tersebut dinamakan...', opts: ['A. Matriks identitas', 'B. Matriks skalar', 'C. Matriks nol', 'D. Matriks baris', 'E. Matriks kolom'], ans: 1, exp: 'Matriks diagonal dengan elemen diagonal utama sama (k = 4) disebut matriks skalar.' },
+  { cat: 'Jenis & Transpose', q: '7. Diketahui S = [[2, 7], [-3, 5]]. Elemen pada baris ke-2 kolom ke-1 dari S^T adalah...', opts: ['A. 2', 'B. -3', 'C. 7', 'D. 5', 'E. -7'], ans: 2, exp: '(S^T)_{21} = S_{12} = 7.' },
+  { cat: 'Jenis & Transpose', q: '8. Pernyataan manakah yang benar tentang matriks identitas berordo 3 × 3?', opts: ['A. Semua elemennya 1', 'B. Diagonal utamanya 1 dan elemen lainnya 0', 'C. Hanya punya 1 baris', 'D. Semua elemennya 0', 'E. Ordonya 2 × 3'], ans: 1, exp: 'Matriks identitas memiliki 1 pada diagonal utama dan 0 di posisi lain.' },
+
+  { cat: 'Penjumlahan', q: '9. Toko buku A dan B mencatat penjualan 2 jenis buku dalam matriks [[14, 9], [11, 16]] dan [[8, 12], [7, 10]]. Total penjualan kedua toko adalah...', opts: ['A. [[22, 21], [18, 26]]', 'B. [[22, 21], [18, 25]]', 'C. [[6, -3], [4, 6]]', 'D. [[20, 21], [18, 26]]', 'E. [[22, 19], [18, 26]]'], ans: 0, exp: '14+8=22, 9+12=21, 11+7=18, 16+10=26 → [[22, 21], [18, 26]].' },
+  { cat: 'Penjumlahan', q: '10. Jika [[a + 1, 4], [2, b - 2]] + [[3, 1], [5, 6]] = [[7, 5], [7, 9]], nilai a + b adalah...', opts: ['A. 6', 'B. 7', 'C. 8', 'D. 9', 'E. 10'], ans: 2, exp: 'a+4=7 → a=3; b+4=9 → b=5; maka a+b = 8.' },
+  { cat: 'Penjumlahan', q: '11. Sebuah tim menjumlahkan matriks berordo 2 × 2 dan 2 × 3. Kesimpulan yang tepat adalah...', opts: ['A. Hasilnya berordo 2 × 5', 'B. Tidak dapat dijumlahkan karena ordonya berbeda', 'C. Hasilnya berordo 4 × 5', 'D. Elemen kosong diisi 0', 'E. Hasilnya matriks nol'], ans: 1, exp: 'Penjumlahan matriks mensyaratkan ordo yang sama.' },
+  { cat: 'Penjumlahan', q: '12. Jika P + [[2, -5], [3, 1]] = [[7, 2], [8, 6]], matriks P adalah...', opts: ['A. [[5, 7], [5, 5]]', 'B. [[9, -3], [11, 7]]', 'C. [[5, -7], [5, 5]]', 'D. [[5, 7], [11, 5]]', 'E. [[4, 7], [5, 5]]'], ans: 0, exp: 'P = [[7, 2], [8, 6]] - [[2, -5], [3, 1]] = [[5, 7], [5, 5]].' },
+
+  { cat: 'Pengurangan', q: '13. Kapasitas awal [[30, 25], [40, 20]] berkurang karena terpakai [[12, 18], [15, 9]]. Sisa kapasitas adalah...', opts: ['A. [[18, 7], [25, 11]]', 'B. [[18, 43], [25, 11]]', 'C. [[42, 7], [25, 11]]', 'D. [[18, 7], [55, 11]]', 'E. [[18, 6], [25, 11]]'], ans: 0, exp: '30-12=18, 25-18=7, 40-15=25, 20-9=11 → [[18, 7], [25, 11]].' },
+  { cat: 'Pengurangan', q: '14. Jika [[8, -3], [5, 2]] - [[x, 4], [y, -1]] = [[6, -7], [2, 3]], nilai x + y adalah...', opts: ['A. 3', 'B. 5', 'C. 6', 'D. 7', 'E. 8'], ans: 1, exp: '8-x=6 → x=2; 5-y=2 → y=3; maka x+y = 5.' },
+  { cat: 'Pengurangan', q: '15. Siswa menghitung [[6, 2]] - [[9, 5]] dan menuliskan hasilnya [[3, 3]]. Letak kesalahan siswa tersebut adalah...', opts: ['A. Salah menjumlahkan', 'B. Mengurangkan dengan arah terbalik (besar dikurangi kecil)', 'C. Salah menentukan ordo', 'D. Lupa transpose', 'E. Salah kali skalar'], ans: 1, exp: '6 - 9 = -3 dan 2 - 5 = -3, bukan positif 3.' },
+  { cat: 'Pengurangan', q: '16. Diketahui A = [[10, 4], [6, 8]] dan B = [[3, 7], [2, 5]]. Nilai (A - B) ditambah B adalah...', opts: ['A. [[10, 4], [6, 8]]', 'B. [[7, -3], [4, 3]]', 'C. [[13, 11], [8, 13]]', 'D. [[0, 0], [0, 0]]', 'E. [[4, 10], [4, 2]]'], ans: 0, exp: '(A - B) + B = A = [[10, 4], [6, 8]].' },
+
+  { cat: 'Perkalian Skalar', q: '17. Pabrik memproduksi [[15, 20], [10, 25]] paket per hari. Jika produksi dinaikkan 2 kali lipat, jumlah paket per hari menjadi...', opts: ['A. [[30, 40], [20, 50]]', 'B. [[17, 22], [12, 27]]', 'C. [[30, 20], [10, 50]]', 'D. [[25, 40], [20, 45]]', 'E. [[30, 40], [25, 50]]'], ans: 0, exp: '2 × [[15, 20], [10, 25]] = [[30, 40], [20, 50]].' },
+  { cat: 'Perkalian Skalar', q: '18. Jika M = [[3, -2], [4, 1]], maka elemen baris ke-2 kolom ke-1 dari 5M adalah...', opts: ['A. 15', 'B. -10', 'C. 20', 'D. 5', 'E. 8'], ans: 2, exp: '5 × 4 = 20.' },
+  { cat: 'Perkalian Skalar', q: '19. Diketahui k = -2 dan N = [[4, -1], [0, 3]]. Matriks kN adalah...', opts: ['A. [[-8, 2], [0, -6]]', 'B. [[-8, -2], [0, 6]]', 'C. [[8, 2], [0, 6]]', 'D. [[-6, 2], [0, -6]]', 'E. [[-8, 2], [-2, -6]]'], ans: 0, exp: '-2×4=-8, -2×(-1)=2, -2×0=0, -2×3=-6 → [[-8, 2], [0, -6]].' },
+  { cat: 'Perkalian Skalar', q: '20. Jika 3·[[a, 2], [1, 4]] = [[9, 6], [3, 12]], nilai a adalah...', opts: ['A. 2', 'B. 3', 'C. 6', 'D. 9', 'E. 1'], ans: 1, exp: '3a = 9 → a = 3.' },
+
+  { cat: 'Perkalian Matriks', q: '21. Matriks A berordo 3 × 2 dan B berordo 2 × 4. Ordo hasil A × B dan syarat perkaliannya adalah...', opts: ['A. 3 × 4 (kolom A = 2 sama dengan baris B = 2)', 'B. 2 × 2 (baris A = 3 sama dengan kolom B = 4)', 'C. 3 × 2 (tidak memenuhi syarat)', 'D. 4 × 3 (terbalik)', 'E. 6 × 8'], ans: 0, exp: 'Kolom A (2) = baris B (2), menghasilkan ordo 3 × 4.' },
+  { cat: 'Perkalian Matriks', q: '22. Hasil dari [[2, 3], [1, 4]] × [[1, 0], [2, 1]] adalah...', opts: ['A. [[8, 3], [9, 4]]', 'B. [[2, 3], [2, 4]]', 'C. [[7, 3], [9, 4]]', 'D. [[8, 4], [9, 3]]', 'E. [[5, 3], [6, 4]]'], ans: 0, exp: '(2·1+3·2, 2·0+3·1) = (8, 3); (1·1+4·2, 1·0+4·1) = (9, 4) → [[8, 3], [9, 4]].' },
+  { cat: 'Perkalian Matriks', q: '23. Sebuah kafe menjual 2 menu (kopi, roti) dengan harga per unit [15, 10] (ribu). Pesanan meja 1 adalah [[2], [3]] unit. Total belanja meja 1 adalah...', opts: ['A. 50 ribu', 'B. 60 ribu', 'C. 45 ribu', 'D. 55 ribu', 'E. 65 ribu'], ans: 1, exp: '15×2 + 10×3 = 30 + 30 = 60 ribu.' },
+  { cat: 'Perkalian Matriks', q: '24. Jika A = [[1, 2], [0, 1]] dan B = [[2, 1], [1, 0]], elemen baris ke-1 kolom ke-1 dari A × B adalah...', opts: ['A. 2', 'B. 4', 'C. 3', 'D. 5', 'E. 1'], ans: 1, exp: '(AB)_{11} = 1(2) + 2(1) = 4.' },
+  { cat: 'Perkalian Matriks', q: '25. Mengapa perkalian matriks [[1, 2], [3, 4]] dengan matriks [[5, 6, 7]] (ordo 1 × 3) tidak dapat dilakukan dalam urutan tersebut?', opts: ['A. Elemennya bilangan bulat', 'B. Kolom matriks pertama (2) tidak sama dengan baris matriks kedua (1)', 'C. Matriks pertama persegi', 'D. Jumlah baris ganjil', 'E. Tidak ada matriks nol'], ans: 1, exp: 'Syarat perkalian A_{m×n} × B_{n×p} adalah n matriks pertama = n matriks kedua.' }
+];
+
+/* =========================================================================
+ * 5. STATE, MISSIONS, MARKET, EVOLUTION & ACADEMIC SCORING (0–100)
+ * ========================================================================= */
+const MISSION_BOARDS = [
+  { id: 'b1', title: 'Kumpulkan 80 City Coins', desc: 'Kumpulkan koin di jalanan kota atau dari kuis.', target: 80, metric: 'coins', reward: '+15 Brain Pts' },
+  { id: 'b2', title: 'Bangun Horde 5 Zombie', desc: 'Rekrut warga menjadi anggota Horde ZOMI.', target: 5, metric: 'horde', reward: '+20 Coins' },
+  { id: 'b3', title: 'Selesaikan 5 Misi Kota', desc: 'Tuntaskan separuh misi di Babak 1.', target: 5, metric: 'missions', reward: '+25 Brain Pts' },
+  { id: 'b4', title: 'Raih 10 Jawaban Benar Resmi', desc: 'Jawab benar latihan/HOTS pada percobaan pertama.', target: 10, metric: 'correct', reward: '+30 Coins' },
+  { id: 'b5', title: 'Tuntaskan Seluruh 10 Misi Babak 1', desc: 'Jelajahi Bandung sampai Tangerang.', target: 10, metric: 'missions', reward: 'Buka Babak 2' },
+  { id: 'b6', title: 'Kalahkan NULL KING di Tangerang', desc: 'Selesaikan tantangan akhir Babak 2.', target: 1, metric: 'boss', reward: 'Gelar Legenda' }
+];
+
+const MARKET_ITEMS = [
+  { id: 'shield', cat: 'POWER-UP', name: 'Matrix Shield', price: 25, desc: 'Melindungi Horde dari 1 tabrakan rintangan.' },
+  { id: 'magnet', cat: 'POWER-UP', name: 'Brain Magnet', price: 25, desc: 'Menarik City Coins di sekitar lintasan.' },
+  { id: 'doubleCoin', cat: 'POWER-UP', name: 'Double Coin', price: 30, desc: 'Menggandakan nilai City Coins yang dipungut.' },
+  { id: 'timeSlow', cat: 'POWER-UP', name: 'Time Slow', price: 30, desc: 'Memperlambat kecepatan rintangan sementara.' },
+  { id: 'aura', cat: 'POWER-UP', name: 'Recruitment Aura', price: 35, desc: 'Memperluas jangkauan merekrut warga.' },
+  { id: 'hat', cat: 'ACCESSORIES', name: 'Topi Matrix', price: 20, desc: 'Aksesori topi bergaya untuk ZOMI.' },
+  { id: 'glasses', cat: 'ACCESSORIES', name: 'Kacamata Neon', price: 20, desc: 'Kacamata cyan khas penjelajah matriks.' },
+  { id: 'hoodie', cat: 'ACCESSORIES', name: 'Hoodie Ungu', price: 25, desc: 'Hoodie listrik ungu untuk anggota Horde.' },
+  { id: 'shoes', cat: 'ACCESSORIES', name: 'Sepatu Lari Cepat', price: 25, desc: 'Sepatu lari ringan untuk melompat.' },
+  { id: 'costume', cat: 'ACCESSORIES', name: 'Kostum Zomatriks', price: 35, desc: 'Kostum spesial ZOMI pemimpin Horde.' },
+  { id: 'headband', cat: 'ACCESSORIES', name: 'Aksesori Kepala', price: 20, desc: 'Ikat kepala energi untuk Horde.' }
+];
+
+const EVOLUTION_TRACKS = [
+  { key: 'startHorde', name: 'Zombie Awal Horde', desc: 'Menambah jumlah zombie awal saat memulai lari.', baseCost: 35 },
+  { key: 'jumpPower', name: 'Kemampuan Melompat', desc: 'Meningkatkan daya lompat ZOMI & Horde.', baseCost: 35 },
+  { key: 'shieldDur', name: 'Durasi Perlindungan', desc: 'Memperpanjang durasi Matrix Shield.', baseCost: 30 },
+  { key: 'magnetRange', name: 'Jangkauan Magnet', desc: 'Memperluas jangkauan Brain Magnet.', baseCost: 30 },
+  { key: 'recruitDur', name: 'Durasi Recruitment Mode', desc: 'Memperpanjang durasi mode rekrut warga.', baseCost: 40 }
+];
+
+const INITIAL_GAME_DATA = {
+  player: { name: 'Raka Pratama', kelas: 'XII MIPA 2', absen: '12' },
+  coins: 60,
+  brainPoints: 0,
+  hordeCount: 1,
+  maxHorde: 1,
+  recruitedTotal: 0,
+  completedMissions: [],
+  understoodMissions: [],
+  officialResults: {}, // questionId -> boolean (recorded ONLY on first attempt)
+  hotsIndex: 0,
+  bossHp: 50,
+  bossDefeated: false,
+  ownedItems: [],
+  powerInventory: { shield: 1, magnet: 1, doubleCoin: 1, timeSlow: 1, aura: 1 },
+  evolutions: { startHorde: 1, jumpPower: 1, shieldDur: 1, magnetRange: 1, recruitDur: 1 },
+  reflection: { q1: '', q2: '', q3: '', q4: '', q5: '' },
+  completedDate: ''
+};
+
+let GameData = JSON.parse(JSON.stringify(INITIAL_GAME_DATA));
+let activeMissionId = 1;
+let quizCursorInMission = 0;
+let quizFirstAttemptLocked = false;
+let hotsFirstAttemptLocked = false;
+
+function loadGameData() {
+  try {
+    const raw = localStorage.getItem('zomatriks_save_v1');
+    if (raw) {
+      const p = JSON.parse(raw);
+      GameData = {
+        ...JSON.parse(JSON.stringify(INITIAL_GAME_DATA)),
+        ...p,
+        player: { ...INITIAL_GAME_DATA.player, ...(p.player || {}) },
+        powerInventory: { ...INITIAL_GAME_DATA.powerInventory, ...(p.powerInventory || {}) },
+        evolutions: { ...INITIAL_GAME_DATA.evolutions, ...(p.evolutions || {}) }
+      };
+    }
+  } catch (_) {}
+  syncGlobalHud();
+}
+
+function saveGameData() {
+  try {
+    localStorage.setItem('zomatriks_save_v1', JSON.stringify(GameData));
+  } catch (_) {}
+  syncGlobalHud();
+}
+
+function getOfficialCorrectCount() {
+  return Object.values(GameData.officialResults).filter(Boolean).length;
+}
+
+function getAcademicScore100() {
+  return getOfficialCorrectCount() * 2;
+}
+
+function getPlayerRank(score) {
+  if (score >= 90) return 'ZOMATRIKS LEGEND';
+  if (score >= 80) return 'MATRIX MASTER';
+  if (score >= 65) return 'MATRIX EXPLORER';
+  if (score >= 50) return 'GARDEN SCOUT';
+  return 'SEEDLING ROOKIE';
+}
+
+function syncGlobalHud() {
+  const pl = GameData.player;
+  const score = getAcademicScore100();
+  const correct = getOfficialCorrectCount();
+
+  const pChip = document.getElementById('hud-player-chip');
+  if (pChip) pChip.textContent = `👤 ${pl.name || 'Pemain'} · ${pl.kelas || '-'} · Absen ${pl.absen || '-'}`;
+
+  const tempMenu = document.getElementById('menu-temp-score-txt');
+  if (tempMenu) tempMenu.textContent = `NILAI SEMENTARA: ${score}/100`;
+
+  const mBar = document.getElementById('menu-metrics-bar');
+  if (mBar) mBar.textContent = `🪙 Coins: ${GameData.coins} · 🧠 Brain Pts: ${GameData.brainPoints} · 🧟 Horde: ${GameData.hordeCount} · 📝 Benar: ${correct}/50`;
+
+  const mp = document.getElementById('map-prog-chip');
+  if (mp) mp.textContent = `Misi Selesai: ${GameData.completedMissions.length}/10`;
+  const mc = document.getElementById('map-coins-chip');
+  if (mc) mc.textContent = `🪙 ${GameData.coins}`;
+  const mb = document.getElementById('map-brain-chip');
+  if (mb) mb.textContent = `🧠 ${GameData.brainPoints}`;
+  const mh = document.getElementById('map-horde-chip');
+  if (mh) mh.textContent = `🧟 ${GameData.hordeCount}`;
+  const ms = document.getElementById('map-score-chip');
+  if (ms) ms.textContent = `NILAI SEMENTARA: ${score}/100`;
+
+  const pqScore = document.getElementById('pquiz-temp-score');
+  if (pqScore) pqScore.textContent = `NILAI SEMENTARA: ${score}/100`;
+  const bScore = document.getElementById('boss-temp-score');
+  if (bScore) bScore.textContent = `NILAI SEMENTARA: ${score}/100`;
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast-banner');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('visible');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => el.classList.remove('visible'), 2500);
+}
+
+/* =========================================================================
+ * 6. SCREEN NAVIGATION & VIEWS RENDERING
+ * ========================================================================= */
+function navigateTo(viewId) {
+  ZomatriksAudio.unlockAndStart();
+  ZomatriksAudio.playSfx('click');
+
+  document.querySelectorAll('.view-panel').forEach(v => v.classList.remove('active'));
+  const target = document.getElementById(viewId);
+  if (target) target.classList.add('active');
+
+  if (viewId !== 'view-runner') {
+    stopCityRunLoop();
+  }
+
+  if (viewId === 'view-menu') {
+    ZomatriksAudio.setMood('menu');
+  } else if (viewId === 'view-register') {
+    document.getElementById('input-player-name').value = GameData.player.name || '';
+    document.getElementById('input-player-class').value = GameData.player.kelas || '';
+    document.getElementById('input-player-absen').value = GameData.player.absen || '';
+  } else if (viewId === 'view-story') {
+    ZomatriksAudio.setMood('matrix');
+    renderStorySlide(0);
+    ZomatriksAudio.speakOrdo('Selamat datang di ZOMATRIKS! Pimpin Zomi bersama Ordo melewati 5 kota Indonesia.');
+  } else if (viewId === 'view-den') {
+    ZomatriksAudio.setMood('den');
+    renderZombieDen();
+  } else if (viewId === 'view-matrix-room') {
+    ZomatriksAudio.setMood('matrix');
+    renderMatrixRoom();
+  } else if (viewId === 'view-examples') {
+    ZomatriksAudio.setMood('matrix');
+    renderLearningExamples();
+  } else if (viewId === 'view-quiz') {
+    ZomatriksAudio.setMood('matrix');
+    renderPracticeQuiz();
+  } else if (viewId === 'view-map') {
+    ZomatriksAudio.setMood('den');
+    renderCityMap();
+  } else if (viewId === 'view-missions') {
+    renderMissionBoard();
+  } else if (viewId === 'view-market') {
+    renderZombieMarket();
+  } else if (viewId === 'view-evolution') {
+    renderHordeEvolution();
+  } else if (viewId === 'view-trophy') {
+    renderTrophyRoom();
+  } else if (viewId === 'view-final-challenge') {
+    ZomatriksAudio.setMood('final');
+    renderFinalChallenge();
+  } else if (viewId === 'view-knowledge') {
+    renderKnowledgeCenter();
+  } else if (viewId === 'view-report') {
+    renderFinalReport();
+  } else if (viewId === 'view-certificate') {
+    renderCertificate();
+  } else if (viewId === 'view-reflection') {
+    loadReflectionInputs();
+  }
+}
+
+function submitRegistration() {
+  const name = (document.getElementById('input-player-name').value || '').trim() || 'Raka Pratama';
+  const kelas = (document.getElementById('input-player-class').value || '').trim() || 'XII MIPA 2';
+  const absen = (document.getElementById('input-player-absen').value || '').trim() || '12';
+  GameData.player = { name, kelas, absen };
+  saveGameData();
+  ZomatriksAudio.playSfx('correct');
+  navigateTo('view-story');
+}
+
+const STORY_LINES = [
+  '<strong>ORDO:</strong> "Halo ZOMI! MATRIX VIRUS menyebar dari jalanan Indonesia. Kamu memulai petualangan ini dan membentuk <strong>HORDE</strong> dengan memecahkan teka-teki Matriks!"',
+  '<strong>ZOMI:</strong> "Siap ORDO! Di setiap kota—Bandung, Yogyakarta, Surabaya, Jakarta, dan Tangerang—kita pelajari materinya, rekrut warga, lalu lompati rintangan di City Run!"',
+  '<strong>ORDO:</strong> "Setelah 10 misi selesai, kita hadapi <strong>NULL KING</strong> di Tangerang Final Challenge dengan 25 soal HOTS. Tekan CONTINUE untuk masuk ke Zombie Den!"'
+];
+let storyStep = 0;
+
+function renderStorySlide(idx) {
+  storyStep = idx % STORY_LINES.length;
+  document.getElementById('story-narration-box').innerHTML = STORY_LINES[storyStep];
+  drawCharacterBadge(document.getElementById('story-portrait-canvas'), 'ordo');
+}
+
+function cycleStoryDialog() {
+  ZomatriksAudio.playSfx('click');
+  renderStorySlide(storyStep + 1);
+  ZomatriksAudio.speakOrdo(document.getElementById('story-narration-box').innerText);
+}
+
+function renderZombieDen() {
+  document.getElementById('den-horde-summary').textContent =
+    `Horde Aktif: ${GameData.hordeCount} · Rekor Horde: ${GameData.maxHorde} · Warga Direkrut: ${GameData.recruitedTotal}`;
+  document.getElementById('den-trophy-summary').textContent =
+    `Rank: ${getPlayerRank(getAcademicScore100())} · Misi: ${GameData.completedMissions.length}/10 · Boss: ${GameData.bossDefeated ? 'Kalah' : 'Aktif'}`;
+}
+
+function selectMissionContext(mId) {
+  activeMissionId = mId;
+  quizCursorInMission = 0;
+  renderMatrixRoom();
+  renderLearningExamples();
+}
+
+function getMissionObj(mId) {
+  return CITIES_AND_MISSIONS.find(m => m.id === mId) || CITIES_AND_MISSIONS[0];
+}
+
+function renderMatrixRoom() {
+  const m = getMissionObj(activeMissionId);
+  const sel = document.getElementById('mr-mission-select');
+  sel.innerHTML = CITIES_AND_MISSIONS.map(item =>
+    `<option value="${item.id}" ${item.id === m.id ? 'selected' : ''}>${item.city} — Misi ${item.missionNo}: ${item.name}</option>`
+  ).join('');
+
+  document.getElementById('mr-mission-label').textContent =
+    `${m.city} · Misi ${m.missionNo} (${m.name}) — ${m.topic}`;
+
+  document.getElementById('mr-step-content').innerHTML = `
+    <p style="margin:0 0 8px;"><strong style="color:var(--yellow);">1. Judul &amp; Tujuan Belajar:</strong> ${m.name} — ${m.goal}</p>
+    <p style="margin:0 0 8px;"><strong style="color:var(--cyan);">2. Penjelasan Konsep:</strong> ${m.concept}</p>
+    <p style="margin:0;background:rgba(124,58,237,0.18);border-left:3px solid var(--purple-glow);padding:9px 12px;border-radius:10px;">
+      <strong style="color:var(--purple-glow);">3. Rumus yang Digunakan:</strong> ${m.formula}
+    </p>
+  `;
+}
+
+function renderLearningExamples() {
+  const m = getMissionObj(activeMissionId);
+  const box = document.getElementById('examples-cards-container');
+  box.innerHTML = m.examples.map((ex, i) => `
+    <div class="card-box">
+      <div style="font-size:11.5px;font-weight:800;color:var(--cyan);margin-bottom:4px;">CONTOH SOAL ${i + 1} (${m.city})</div>
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">${ex.q}</div>
+      <div style="font-size:12px;color:#cbd5e1;line-height:1.55;">
+        <div><strong>Langkah:</strong> ${ex.step}</div>
+        <div><strong>Rumus:</strong> ${ex.formula}</div>
+        <div style="color:var(--lime-bright);"><strong>Hasil Akhir:</strong> ${ex.ans}</div>
+        <div><strong>Alasan Benar:</strong> ${ex.why}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function markUnderstoodAndOpenQuiz() {
+  ZomatriksAudio.playSfx('correct');
+  if (!GameData.understoodMissions.includes(activeMissionId)) {
+    GameData.understoodMissions.push(activeMissionId);
+    GameData.brainPoints += 10;
+  }
+  quizCursorInMission = 0;
+  saveGameData();
+  showToast('Pemahaman dicatat! Membuka Latihan Soal.');
+  navigateTo('view-quiz');
+}
+
+function renderPracticeQuiz() {
+  const m = getMissionObj(activeMissionId);
+  const qList = m.questions;
+  const card = document.getElementById('pquiz-card');
+  quizFirstAttemptLocked = false;
+
+  document.getElementById('pquiz-meta').textContent =
+    `${m.city} · Misi ${m.missionNo} (${m.name}) — Soal ${quizCursorInMission + 1} dari ${qList.length}`;
+
+  if (quizCursorInMission >= qList.length) {
+    card.innerHTML = `
+      <h3 style="margin:0 0 6px;color:var(--lime-bright);">✅ Ringkasan Singkat Materi: ${m.name}</h3>
+      <p style="margin:0 0 8px;font-size:13.5px;color:#e2e8f0;">${m.concept}</p>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--cyan);"><strong>Rumus Inti:</strong> ${m.formula}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-lime" onclick="launchCityRunForMission(${m.id})">🏃 LANJUTKAN MISI / MULAI CITY RUN</button>
+        <button class="btn btn-ghost" onclick="navigateTo('view-den')">← Kembali ke Zombie Den</button>
+      </div>
+    `;
+    return;
+  }
+
+  const qObj = qList[quizCursorInMission];
+  const qKey = `babak1_m${m.id}_q${quizCursorInMission}`;
+
+  card.innerHTML = `
+    <div style="font-size:12px;color:var(--yellow);font-weight:800;margin-bottom:6px;">👓 ORDO: "Kerjakan dengan teliti, nilai resmi diambil dari jawaban pertama!"</div>
+    <div style="font-size:15px;font-weight:800;margin-bottom:12px;line-height:1.5;">${qObj.q}</div>
+    <div id="pquiz-opts-holder"></div>
+    <div id="pquiz-fb-box" style="display:none;margin-top:10px;padding:12px;border-radius:12px;background:rgba(7,11,25,0.85);border:1px solid rgba(148,163,184,0.3);font-size:13px;line-height:1.55;"></div>
+    <div id="pquiz-nav-holder" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"></div>
+  `;
+
+  const optsHolder = document.getElementById('pquiz-opts-holder');
+  qObj.opts.forEach((txt, idx) => {
+    const b = document.createElement('button');
+    b.className = 'quiz-choice-btn';
+    b.textContent = txt;
+    b.onclick = () => handlePracticeChoice(idx, qObj, qKey);
+    optsHolder.appendChild(b);
+  });
+}
+
+function handlePracticeChoice(idx, qObj, qKey) {
+  const right = idx === qObj.ans;
+  const fb = document.getElementById('pquiz-fb-box');
+  const nav = document.getElementById('pquiz-nav-holder');
+  fb.style.display = 'block';
+
+  if (!quizFirstAttemptLocked) {
+    quizFirstAttemptLocked = true;
+    if (!(qKey in GameData.officialResults)) {
+      GameData.officialResults[qKey] = right;
+    }
+    if (right) {
+      GameData.coins += 20;
+      GameData.brainPoints += 15;
+    }
+    saveGameData();
+  }
+
+  if (right) {
+    ZomatriksAudio.playSfx('correct');
+    ZomatriksAudio.speakOrdo('Tepat sekali! Pembahasan sudah tampil.');
+    fb.innerHTML = `<strong style="color:var(--lime-bright);">✓ BENAR!</strong> Kunci: <strong>${qObj.opts[qObj.ans]}</strong><br/><span>Pembahasan: ${qObj.exp}</span>`;
+    nav.innerHTML = `<button class="btn btn-lime" onclick="advancePracticeQuiz()">Soal Berikutnya →</button>`;
+  } else {
+    ZomatriksAudio.playSfx('wrong');
+    ZomatriksAudio.speakOrdo('Belum tepat. Pelajari pembahasan lalu coba lagi atau lanjut.');
+    fb.innerHTML = `<strong style="color:var(--rose);">✕ BELUM TEPAT</strong> — Jawaban benar: <strong>${qObj.opts[qObj.ans]}</strong><br/><span>Pembahasan: ${qObj.exp}</span>`;
+    nav.innerHTML = `
+      <button class="btn btn-cyan" onclick="renderPracticeQuiz()">↻ Coba Lagi</button>
+      <button class="btn btn-lime" onclick="advancePracticeQuiz()">Lanjutkan →</button>
+    `;
+  }
+}
+
+function advancePracticeQuiz() {
+  ZomatriksAudio.playSfx('click');
+  quizCursorInMission += 1;
+  renderPracticeQuiz();
+}
+
+function isMissionUnlocked(mId) {
+  if (mId === 1) return true;
+  return GameData.completedMissions.includes(mId - 1);
+}
+
+function renderCityMap() {
+  syncGlobalHud();
+  const holder = document.getElementById('city-pins-holder');
+  holder.innerHTML = '';
+
+  const coords = [
+    { x: 12, y: 78 }, { x: 29, y: 64 },
+    { x: 47, y: 76 }, { x: 65, y: 50 },
+    { x: 82, y: 42 }
+  ];
+
+  CITIES_AND_MISSIONS.forEach((m, idx) => {
+    const done = GameData.completedMissions.includes(m.id);
+    const unlocked = isMissionUnlocked(m.id);
+    const pt = coords[Math.floor(idx / 2)] || { x: 20, y: 70 };
+    const offsetX = idx % 2 === 0 ? -3 : 6;
+    const offsetY = idx % 2 === 0 ? -4 : 6;
+
+    const btn = document.createElement('button');
+    btn.className = `city-pin ${done ? 'completed' : unlocked ? 'unlocked' : 'locked'}`;
+    btn.style.left = `${pt.x + offsetX}%`;
+    btn.style.top = `${pt.y + offsetY}%`;
+    btn.innerHTML = `${done ? '✓ ' : ''}${m.city} M${m.missionNo}<div style="font-size:10px;font-weight:600;">${m.name}</div>`;
+    btn.onclick = () => {
+      if (!unlocked) {
+        ZomatriksAudio.playSfx('wrong');
+        showToast(`Selesaikan misi sebelumnya terlebih dahulu!`);
+        return;
+      }
+      activeMissionId = m.id;
+      quizCursorInMission = 0;
+      navigateTo('view-matrix-room');
+    };
+    holder.appendChild(btn);
+  });
+
+  const finalUnlocked = GameData.completedMissions.length >= 10;
+  const fBtn = document.createElement('button');
+  fBtn.className = `city-pin final-pin ${finalUnlocked ? '' : 'locked'}`;
+  fBtn.style.left = '92%';
+  fBtn.style.top = '22%';
+  fBtn.innerHTML = `👑 BABAK 2<div style="font-size:10px;">Tangerang (25 HOTS)</div>`;
+  fBtn.onclick = () => {
+    if (!finalUnlocked) {
+      ZomatriksAudio.playSfx('wrong');
+      showToast('Selesaikan seluruh 10 misi Babak 1 dulu!');
+      return;
+    }
+    navigateTo('view-final-challenge');
+  };
+  holder.appendChild(fBtn);
+}
+
+function renderMissionBoard() {
+  const box = document.getElementById('mission-board-list');
+  const correctTotal = getOfficialCorrectCount();
+
+  box.innerHTML = MISSION_BOARDS.map(b => {
+    let val = 0;
+    if (b.metric === 'coins') val = GameData.coins;
+    if (b.metric === 'horde') val = Math.max(GameData.hordeCount, GameData.maxHorde);
+    if (b.metric === 'missions') val = GameData.completedMissions.length;
+    if (b.metric === 'correct') val = correctTotal;
+    if (b.metric === 'boss') val = GameData.bossDefeated ? 1 : 0;
+
+    const done = val >= b.target;
+    const status = done ? 'Selesai' : val > 0 ? 'Berlangsung' : 'Belum Dimulai';
+    return `
+      <div class="card-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong style="color:var(--lime-bright);">${b.title}</strong>
+          <span class="chip" style="border-color:${done ? '#4ade80' : '#facc15'};color:${done ? '#4ade80' : '#facc15'};">${status}</span>
+        </div>
+        <p style="margin:6px 0;font-size:12.5px;color:#cbd5e1;">${b.desc}</p>
+        <div style="font-size:12px;color:var(--cyan);">Progres: <strong>${Math.min(val, b.target)}/${b.target}</strong> · Hadiah: <strong>${b.reward}</strong></div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* =========================================================================
+ * 7. ZOMBIE MARKET & HORDE EVOLUTION
+ * ========================================================================= */
+function renderZombieMarket() {
+  document.getElementById('market-coins-sub').textContent = `Saldo City Coins kamu: 🪙 ${GameData.coins}`;
+  const grid = document.getElementById('market-items-grid');
+  grid.innerHTML = MARKET_ITEMS.map(item => {
+    const isPower = item.cat === 'POWER-UP';
+    const owned = !isPower && GameData.ownedItems.includes(item.id);
+    const qty = isPower ? (GameData.powerInventory[item.id] || 0) : (owned ? 1 : 0);
+    return `
+      <div class="card-box">
+        <div style="font-size:10.5px;font-weight:800;color:var(--cyan);">${item.cat} · Stok/Lv: ${qty}</div>
+        <div style="font-size:14px;font-weight:800;margin:4px 0;">${item.name}</div>
+        <p style="margin:0 0 8px;font-size:12px;color:#cbd5e1;">${item.desc}</p>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-weight:800;color:var(--yellow);">🪙 ${item.price}</span>
+          <button class="btn btn-lime btn-sm" onclick="buyMarketItem('${item.id}')">${owned ? 'Terbeli ✓' : 'Beli Item'}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function buyMarketItem(id) {
+  const item = MARKET_ITEMS.find(x => x.id === id);
+  if (!item) return;
+  if (GameData.coins < item.price) {
+    ZomatriksAudio.playSfx('wrong');
+    showToast('City Coins tidak cukup!');
+    return;
+  }
+  GameData.coins -= item.price;
+  if (item.cat === 'POWER-UP') {
+    GameData.powerInventory[item.id] = (GameData.powerInventory[item.id] || 0) + 1;
+  } else if (!GameData.ownedItems.includes(item.id)) {
+    GameData.ownedItems.push(item.id);
+  }
+  saveGameData();
+  ZomatriksAudio.playSfx('reward');
+  showToast(`${item.name} berhasil dibeli!`);
+  renderZombieMarket();
+}
+
+function renderHordeEvolution() {
+  document.getElementById('evo-coins-sub').textContent = `Saldo City Coins kamu: 🪙 ${GameData.coins}`;
+  const grid = document.getElementById('evolution-cards-grid');
+  grid.innerHTML = EVOLUTION_TRACKS.map(tr => {
+    const lv = GameData.evolutions[tr.key] || 1;
+    const cost = tr.baseCost * lv;
+    return `
+      <div class="card-box">
+        <div style="font-size:11px;font-weight:800;color:var(--purple-glow);">LEVEL ${lv}</div>
+        <div style="font-size:14px;font-weight:800;margin:4px 0;">${tr.name}</div>
+        <p style="margin:0 0 10px;font-size:12px;color:#cbd5e1;">${tr.desc}</p>
+        <button class="btn btn-purple btn-sm" onclick="upgradeEvolution('${tr.key}', ${cost})">⚡ Upgrade (🪙 ${cost})</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function upgradeEvolution(key, cost) {
+  if (GameData.coins < cost) {
+    ZomatriksAudio.playSfx('wrong');
+    showToast('City Coins belum cukup untuk evolusi!');
+    return;
+  }
+  GameData.coins -= cost;
+  GameData.evolutions[key] = (GameData.evolutions[key] || 1) + 1;
+  if (key === 'startHorde') {
+    GameData.hordeCount += 1;
+    GameData.maxHorde = Math.max(GameData.maxHorde, GameData.hordeCount);
+  }
+  GameData.brainPoints += 10;
+  saveGameData();
+  ZomatriksAudio.playSfx('recruit');
+  showToast('Evolusi Horde meningkat!');
+  renderHordeEvolution();
+}
+
+function renderTrophyRoom() {
+  const score = getAcademicScore100();
+  const trophies = [
+    { name: 'Awal Mula ZOMI', unlocked: true, desc: 'Memulai petualangan ZOMATRIKS.' },
+    { name: 'Penjelajah 5 Kota', unlocked: GameData.completedMissions.length >= 10, desc: 'Menyelesaikan 10 misi di 5 kota.' },
+    { name: 'Penakluk NULL KING', unlocked: GameData.bossDefeated, desc: 'Mengalahkan bos di Tangerang Final Challenge.' },
+    { name: `Rank ${getPlayerRank(score)}`, unlocked: true, desc: `Nilai akademik saat ini: ${score}/100.` }
+  ];
+  document.getElementById('trophy-grid').innerHTML = trophies.map(t => `
+    <div class="card-box" style="border-color:${t.unlocked ? 'rgba(250,204,21,0.55)' : 'rgba(148,163,184,0.2)'};">
+      <div style="font-size:14px;font-weight:800;color:${t.unlocked ? 'var(--yellow)' : 'var(--muted)'};">${t.unlocked ? '🏆' : '🔒'} ${t.name}</div>
+      <p style="margin:6px 0 0;font-size:12.5px;color:#cbd5e1;">${t.desc}</p>
+    </div>
+  `).join('');
+}
+
+/* =========================================================================
+ * 8. CITY RUN — 2D SIDE-SCROLLING ZOMBIE RUNNER ENGINE
+ * ========================================================================= */
+const rCanvas = document.getElementById('runner-canvas');
+const rCtx = rCanvas.getContext('2d');
+
+let runLoopId = null;
+let runLoopActive = false;
+let runPaused = false;
+let runMission = CITIES_AND_MISSIONS[0];
+let runDistance = 0;
+let runRecruited = 0;
+let recruitmentModeActive = false;
+let recruitmentTimer = 0;
+let worldScrollX = 0;
+let runStepTimer = 0;
+let runAnimClock = 0;
+
+const zomi = {
+  x: 130,
+  y: 0,
+  vy: 0,
+  w: 36,
+  h: 46,
+  onGround: true,
+  jumpCount: 0,
+  shieldCharges: 0,
+  magnetTimer: 0,
+  doubleCoinTimer: 0,
+  timeSlowTimer: 0,
+  auraTimer: 0
+};
+
+let groundBaseline = 320;
+let runObstacles = [];
+let runCoins = [];
+let runCitizens = [];
+let runGates = [];
+let runFxDots = [];
+let spawnTimer = 0;
+
+function resizeRunnerCanvas() {
+  const sec = document.getElementById('view-runner');
+  rCanvas.width = sec.clientWidth || window.innerWidth;
+  rCanvas.height = sec.clientHeight || window.innerHeight;
+  groundBaseline = Math.max(200, Math.floor(rCanvas.height * 0.74));
+  if (zomi.onGround) zomi.y = groundBaseline - zomi.h;
+}
+
+window.addEventListener('resize', resizeRunnerCanvas);
+
+function stopCityRunLoop() {
+  runLoopActive = false;
+  if (runLoopId) {
+    cancelAnimationFrame(runLoopId);
+    runLoopId = null;
+  }
+}
+
+function launchCityRunForMission(mId) {
+  runMission = getMissionObj(mId);
+  activeMissionId = runMission.id;
+  navigateTo('view-runner');
+  resizeRunnerCanvas();
+
+  GameData.hordeCount = Math.max(1, GameData.hordeCount);
+  GameData.maxHorde = Math.max(GameData.maxHorde, GameData.hordeCount);
+
+  runDistance = 0;
+  runRecruited = 0;
+  recruitmentModeActive = true; // Aktif langsung agar pemain bisa merekrut warga & melewati Matrix Gate
+  recruitmentTimer = 18 + (GameData.evolutions.recruitDur || 1) * 4;
+  worldScrollX = 0;
+  spawnTimer = 0.5;
+  runObstacles = [];
+  runCoins = [];
+  runCitizens = [];
+  runGates = [];
+  runFxDots = [];
+  runPaused = false;
+
+  zomi.x = Math.min(160, Math.floor(rCanvas.width * 0.18));
+  zomi.y = groundBaseline - zomi.h;
+  zomi.vy = 0;
+  zomi.onGround = true;
+  zomi.jumpCount = 0;
+  zomi.shieldCharges = 0;
+  zomi.magnetTimer = 0;
+  zomi.doubleCoinTimer = 0;
+  zomi.timeSlowTimer = 0;
+  zomi.auraTimer = 0;
+
+  // Spawn awal warga & Matrix Gate agar langsung interaktif
+  runCitizens.push({ x: rCanvas.width * 0.65, y: groundBaseline - 42, recruited: false, badge: '+1' });
+  runGates.push({ x: rCanvas.width * 0.95, y: groundBaseline - 84, w: 28, h: 84, passed: false });
+
+  ZomatriksAudio.setMood('recruit');
+  ZomatriksAudio.speakOrdo(`City Run ${runMission.city} dimulai! Lompati rintangan dan rekrut warga ke Horde.`);
+  syncRunnerHud();
+
+  stopCityRunLoop();
+  runLoopActive = true;
+  let prevTs = performance.now();
+  const tick = (now) => {
+    if (!runLoopActive) return;
+    const dt = Math.min(0.05, (now - prevTs) / 1000);
+    prevTs = now;
+    if (!runPaused) updateCityRun(dt);
+    drawCityRun();
+    runLoopId = requestAnimationFrame(tick);
+  };
+  runLoopId = requestAnimationFrame(tick);
+}
+
+function syncRunnerHud() {
+  document.getElementById('rhud-city-mission').textContent = `🏙️ ${runMission.city} · Misi ${runMission.missionNo}`;
+  document.getElementById('rhud-horde').textContent = `🧟 Horde: ${GameData.hordeCount}`;
+  document.getElementById('rhud-coins').textContent = `🪙 ${GameData.coins}`;
+  document.getElementById('rhud-brain').textContent = `🧠 ${GameData.brainPoints}`;
+  document.getElementById('rhud-progress').textContent = `📏 ${Math.floor(runDistance)}m / 650m · 👥 Rekrut: ${runRecruited}`;
+  document.getElementById('rhud-recruit-mode').textContent = recruitmentModeActive
+    ? `🔓 Recruit: ON (${Math.ceil(recruitmentTimer)}s)`
+    : '🔒 Recruit: OFF';
+}
+
+function runnerJumpAction() {
+  if (!runLoopActive || runPaused) return;
+  if (zomi.onGround || zomi.jumpCount < 2) {
+    const jumpBoost = 530 + ((GameData.evolutions.jumpPower || 1) - 1) * 35;
+    zomi.vy = -jumpBoost;
+    zomi.onGround = false;
+    zomi.jumpCount += 1;
+    ZomatriksAudio.playSfx('jump');
+  }
+}
+
+function activatePowerup(kind) {
+  if (!runLoopActive || runPaused) return;
+  const qty = GameData.powerInventory[kind] || 0;
+  if (qty <= 0) {
+    ZomatriksAudio.playSfx('wrong');
+    showToast('Stok power-up habis! Beli di Zombie Market.');
+    return;
+  }
+  GameData.powerInventory[kind] -= 1;
+  ZomatriksAudio.playSfx('reward');
+
+  if (kind === 'shield') {
+    zomi.shieldCharges += 1 + Math.floor(((GameData.evolutions.shieldDur || 1) - 1) / 2);
+    showToast('Matrix Shield aktif!');
+  } else if (kind === 'magnet') {
+    zomi.magnetTimer = 8 + ((GameData.evolutions.magnetRange || 1) - 1) * 2;
+    showToast('Brain Magnet aktif!');
+  } else if (kind === 'doubleCoin') {
+    zomi.doubleCoinTimer = 9;
+    showToast('Double Coin (2x) aktif!');
+  } else if (kind === 'timeSlow') {
+    zomi.timeSlowTimer = 7;
+    showToast('Time Slow aktif!');
+  } else if (kind === 'aura') {
+    zomi.auraTimer = 9;
+    recruitmentModeActive = true;
+    recruitmentTimer = Math.max(recruitmentTimer, 9);
+    showToast('Recruitment Aura aktif!');
+  }
+  saveGameData();
+}
+
+function triggerRunnerInteract() {
+  if (!runLoopActive || runPaused) return;
+  recruitmentModeActive = true;
+  recruitmentTimer = Math.max(recruitmentTimer, 10 + ((GameData.evolutions.recruitDur || 1) - 1) * 3);
+  ZomatriksAudio.setMood('recruit');
+  ZomatriksAudio.playSfx('gate');
+  runCitizens.forEach(c => {
+    if (!c.recruited && Math.abs(c.x - zomi.x) < 220) {
+      recruitCitizenEntity(c);
+    }
+  });
+  syncRunnerHud();
+}
+
+function recruitCitizenEntity(cit) {
+  if (cit.recruited) return;
+  cit.recruited = true;
+  const gain = Math.random() < 0.2 ? 2 : 1;
+  runRecruited += gain;
+  GameData.recruitedTotal += gain;
+  GameData.hordeCount += gain;
+  GameData.maxHorde = Math.max(GameData.maxHorde, GameData.hordeCount);
+  GameData.brainPoints += 10 * gain;
+  ZomatriksAudio.playSfx('recruit');
+  for (let i = 0; i < 10; i++) {
+    runFxDots.push({ x: cit.x + 14, y: cit.y + 18, vx: (Math.random() - 0.5) * 140, vy: -Math.random() * 120, color: '#bef264', life: 0.5 });
+  }
+  showToast(`Warga direkrut (+${gain} Horde)!`);
+  saveGameData();
+  syncRunnerHud();
+}
+
+function updateCityRun(dt) {
+  runAnimClock += dt;
+  const speedFactor = zomi.timeSlowTimer > 0 ? 0.65 : 1;
+  const scrollSpeed = 245 * speedFactor;
+
+  worldScrollX += scrollSpeed * dt;
+  runDistance += (scrollSpeed * 0.18) * dt;
+
+  if (zomi.magnetTimer > 0) zomi.magnetTimer -= dt;
+  if (zomi.doubleCoinTimer > 0) zomi.doubleCoinTimer -= dt;
+  if (zomi.timeSlowTimer > 0) zomi.timeSlowTimer -= dt;
+  if (zomi.auraTimer > 0) zomi.auraTimer -= dt;
+
+  if (recruitmentModeActive) {
+    recruitmentTimer -= dt;
+    if (recruitmentTimer <= 0) {
+      recruitmentModeActive = false;
+      ZomatriksAudio.setMood('run');
+    }
+  }
+
+  // Gravity & jump
+  zomi.vy += 1320 * dt;
+  zomi.y += zomi.vy * dt;
+  if (zomi.y >= groundBaseline - zomi.h) {
+    if (!zomi.onGround && zomi.vy > 150) ZomatriksAudio.playSfx('land');
+    zomi.y = groundBaseline - zomi.h;
+    zomi.vy = 0;
+    zomi.onGround = true;
+    zomi.jumpCount = 0;
+  }
+
+  if (zomi.onGround) {
+    runStepTimer += dt;
+    if (runStepTimer >= 0.25) {
+      runStepTimer = 0;
+      ZomatriksAudio.playSfx('runStep');
+    }
+  }
+
+  // Spawn waves
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnTimer = 1.35 + Math.random() * 0.65;
+    const kinds = ['car', 'bus', 'barrier', 'hole', 'sign', 'crate'];
+    const k = kinds[Math.floor(Math.random() * kinds.length)];
+    runObstacles.push({
+      x: rCanvas.width + 40,
+      y: groundBaseline - (k === 'bus' ? 42 : 30),
+      w: k === 'bus' ? 68 : 42,
+      h: k === 'bus' ? 42 : 30,
+      kind: k,
+      hit: false
+    });
+
+    runCoins.push({
+      x: rCanvas.width + 130,
+      y: groundBaseline - (Math.random() < 0.5 ? 36 : 95),
+      taken: false
+    });
+
+    if (Math.random() < 0.72) {
+      runCitizens.push({
+        x: rCanvas.width + 210,
+        y: groundBaseline - 42,
+        recruited: false
+      });
+    }
+
+    if (Math.floor(runDistance) % 160 < 20 && runGates.every(g => g.x < rCanvas.width - 120)) {
+      runGates.push({
+        x: rCanvas.width + 280,
+        y: groundBaseline - 84,
+        w: 28,
+        h: 84,
+        passed: false
+      });
+    }
+  }
+
+  // Move & check coins
+  const magRadius = 85 + ((GameData.evolutions.magnetRange || 1) - 1) * 25;
+  runCoins.forEach(c => {
+    if (c.taken) return;
+    if (zomi.magnetTimer > 0) {
+      const dx = (zomi.x + zomi.w / 2) - c.x;
+      const dy = (zomi.y + zomi.h / 2) - c.y;
+      if (Math.hypot(dx, dy) < magRadius) {
+        c.x += dx * Math.min(1, dt * 8);
+        c.y += dy * Math.min(1, dt * 8);
+      }
+    }
+    c.x -= scrollSpeed * dt;
+    if (Math.abs((zomi.x + zomi.w / 2) - c.x) < 30 && Math.abs((zomi.y + zomi.h / 2) - c.y) < 34) {
+      c.taken = true;
+      const mult = zomi.doubleCoinTimer > 0 ? 2 : 1;
+      GameData.coins += 10 * mult;
+      GameData.brainPoints += 5;
+      ZomatriksAudio.playSfx('coin');
+      saveGameData();
+    }
+  });
+
+  // Move & check citizens
+  const auraRange = zomi.auraTimer > 0 ? 110 : 48;
+  runCitizens.forEach(cit => {
+    cit.x -= scrollSpeed * dt;
+    if (!cit.recruited && recruitmentModeActive && Math.abs((zomi.x + zomi.w / 2) - (cit.x + 14)) < auraRange) {
+      recruitCitizenEntity(cit);
+    }
+  });
+
+  // Matrix gates
+  runGates.forEach(g => {
+    g.x -= scrollSpeed * dt;
+    if (!g.passed && g.x < zomi.x + zomi.w) {
+      g.passed = true;
+      recruitmentModeActive = true;
+      recruitmentTimer = Math.max(recruitmentTimer, 9 + ((GameData.evolutions.recruitDur || 1) - 1) * 3);
+      GameData.coins += 15;
+      ZomatriksAudio.setMood('recruit');
+      ZomatriksAudio.playSfx('gate');
+      showToast('MATRIX GATE terlewati! Recruitment Mode aktif +15 Coins!');
+      saveGameData();
+    }
+  });
+
+  // Obstacles collision
+  runObstacles.forEach(obs => {
+    obs.x -= scrollSpeed * dt;
+    if (!obs.hit) {
+      const overlapX = zomi.x + zomi.w - 6 > obs.x + 4 && zomi.x + 6 < obs.x + obs.w - 4;
+      const overlapY = zomi.y + zomi.h > obs.y + 6;
+      if (overlapX && overlapY) {
+        obs.hit = true;
+        if (zomi.shieldCharges > 0) {
+          zomi.shieldCharges -= 1;
+          ZomatriksAudio.playSfx('gate');
+          showToast('Matrix Shield menahan rintangan!');
+        } else {
+          const loss = Math.max(1, Math.floor(GameData.hordeCount * 0.25));
+          GameData.hordeCount = Math.max(0, GameData.hordeCount - loss);
+          ZomatriksAudio.playSfx('wrong');
+          saveGameData();
+          if (GameData.hordeCount <= 0) {
+            triggerRunnerGameOver();
+          } else {
+            showToast(`Menabrak rintangan! Horde berkurang -${loss}`);
+          }
+        }
+      }
+    }
+  });
+
+  runObstacles = runObstacles.filter(o => o.x > -120);
+  runCoins = runCoins.filter(c => !c.taken && c.x > -60);
+  runCitizens = runCitizens.filter(c => !c.recruited && c.x > -60);
+  runGates = runGates.filter(g => g.x > -80);
+
+  runFxDots.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
+  runFxDots = runFxDots.filter(p => p.life > 0);
+
+  syncRunnerHud();
+
+  // Mission completion check (650m & minimal 1 rekrut)
+  if (runDistance >= 650 && runRecruited >= 1) {
+    completeCityRunMission();
+  }
+}
+
+function drawCityRun() {
+  const w = rCanvas.width;
+  const h = rCanvas.height;
+  rCtx.clearRect(0, 0, w, h);
+
+  // Distinct city sky & skyline per city (1..5)
+  const palettes = [
+    ['#0c4a6e', '#134e4a', '#166534'], // Bandung
+    ['#312e81', '#581c87', '#713f12'], // Yogyakarta
+    ['#0f172a', '#1d4ed8', '#0e7490'], // Surabaya
+    ['#090d16', '#1e1b4b', '#312e81'], // Jakarta
+    ['#1e1b4b', '#701a75', '#9a3412']  // Tangerang
+  ];
+  const pal = palettes[(runMission.levelNo - 1) % palettes.length];
+  const grad = rCtx.createLinearGradient(0, 0, 0, groundBaseline);
+  grad.addColorStop(0, pal[0]);
+  grad.addColorStop(0.6, pal[1]);
+  grad.addColorStop(1, pal[2]);
+  rCtx.fillStyle = grad;
+  rCtx.fillRect(0, 0, w, h);
+
+  // Landmarks silhouette per city
+  rCtx.fillStyle = 'rgba(255,255,255,0.08)';
+  for (let i = -1; i < 6; i++) {
+    const lx = i * 320 - (worldScrollX * 0.25) % 320;
+    if (runMission.levelNo === 1) {
+      // Gedung Sate roof peak
+      rCtx.fillRect(lx + 40, groundBaseline - 95, 110, 95);
+      rCtx.beginPath();
+      rCtx.moveTo(lx + 95, groundBaseline - 135);
+      rCtx.lineTo(lx + 80, groundBaseline - 95);
+      rCtx.lineTo(lx + 110, groundBaseline - 95);
+      rCtx.fill();
+    } else if (runMission.levelNo === 2) {
+      // Tugu Yogya silhouette
+      rCtx.fillRect(lx + 75, groundBaseline - 125, 22, 125);
+      rCtx.beginPath();
+      rCtx.arc(lx + 86, groundBaseline - 132, 14, 0, Math.PI * 2);
+      rCtx.fill();
+    } else if (runMission.levelNo === 3) {
+      // Suramadu / Surabaya tower
+      rCtx.fillRect(lx + 50, groundBaseline - 110, 16, 110);
+      rCtx.fillRect(lx + 110, groundBaseline - 110, 16, 110);
+    } else if (runMission.levelNo === 4) {
+      // Monas / Jakarta skyline
+      rCtx.fillRect(lx + 80, groundBaseline - 140, 16, 140);
+      rCtx.fillRect(lx + 120, groundBaseline - 85, 45, 85);
+    } else {
+      // Tangerang urban skyline
+      rCtx.fillRect(lx + 45, groundBaseline - 90, 50, 90);
+      rCtx.fillRect(lx + 115, groundBaseline - 115, 42, 115);
+    }
+  }
+
+  // Road & curb
+  rCtx.fillStyle = '#1e293b';
+  rCtx.fillRect(0, groundBaseline, w, h - groundBaseline);
+  rCtx.fillStyle = '#84cc16';
+  rCtx.fillRect(0, groundBaseline, w, 7);
+
+  // Moving road stripes
+  rCtx.fillStyle = 'rgba(250,204,21,0.55)';
+  for (let s = -1; s < 14; s++) {
+    const sx = s * 110 - (worldScrollX % 110);
+    rCtx.fillRect(sx, groundBaseline + 26, 54, 5);
+  }
+
+  // Matrix Gates
+  runGates.forEach(g => {
+    rCtx.strokeStyle = '#22d3ee';
+    rCtx.lineWidth = 4;
+    rCtx.strokeRect(g.x, g.y, g.w, g.h);
+    rCtx.fillStyle = 'rgba(6, 182, 212, 0.22)';
+    rCtx.fillRect(g.x, g.y, g.w, g.h);
+    rCtx.fillStyle = '#a5f3fc';
+    rCtx.font = 'bold 10px system-ui';
+    rCtx.fillText('GATE', g.x - 2, g.y - 6);
+  });
+
+  // Coins
+  runCoins.forEach(c => {
+    rCtx.fillStyle = '#facc15';
+    rCtx.beginPath();
+    rCtx.arc(c.x, c.y, 10, 0, Math.PI * 2);
+    rCtx.fill();
+    rCtx.strokeStyle = '#fef9c3';
+    rCtx.lineWidth = 2;
+    rCtx.stroke();
+  });
+
+  // Obstacles
+  runObstacles.forEach(obs => {
+    rCtx.fillStyle = obs.kind === 'hole' ? '#040711' : obs.kind === 'bus' ? '#f97316' : '#ef4444';
+    rCtx.fillRect(obs.x, obs.y, obs.w, obs.h);
+    rCtx.strokeStyle = '#ffffff';
+    rCtx.lineWidth = 1.5;
+    rCtx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+  });
+
+  // Citizens
+  runCitizens.forEach(cit => {
+    rCtx.fillStyle = '#f59e0b';
+    rCtx.beginPath();
+    rCtx.arc(cit.x + 14, cit.y + 9, 9, 0, Math.PI * 2);
+    rCtx.fill();
+    rCtx.fillStyle = '#38bdf8';
+    rCtx.fillRect(cit.x + 5, cit.y + 18, 18, 22);
+    rCtx.fillStyle = recruitmentModeActive ? '#bef264' : '#e2e8f0';
+    rCtx.font = 'bold 10px system-ui';
+    rCtx.fillText(recruitmentModeActive ? 'RECRUIT!' : 'WARGA', cit.x - 6, cit.y - 6);
+  });
+
+  // Horde followers trailing behind ZOMI
+  const followersShown = Math.min(8, Math.max(0, GameData.hordeCount - 1));
+  for (let i = 0; i < followersShown; i++) {
+    const fx = zomi.x - (i + 1) * 28;
+    const fy = groundBaseline - 38 + Math.sin(runAnimClock * 11 + i) * 3;
+    drawOriginalZombie(rCtx, fx, fy, {
+      skin: i % 2 === 0 ? '#a3e635' : '#2dd4bf',
+      trim: '#7c3aed',
+      scale: 0.82
+    });
+  }
+
+  // ORDO floating companion
+  drawOriginalZombie(rCtx, zomi.x - 24, zomi.y - 26 + Math.cos(runAnimClock * 7) * 4, {
+    skin: '#bef264',
+    trim: '#06b6d4',
+    glasses: true,
+    scale: 0.62
+  });
+
+  // ZOMI main runner
+  const runBob = zomi.onGround ? Math.abs(Math.sin(runAnimClock * 14)) * -5 : 0;
+  drawOriginalZombie(rCtx, zomi.x, zomi.y + runBob, {
+    skin: '#84cc16',
+    trim: '#7c3aed',
+    hasHat: GameData.ownedItems.includes('hat'),
+    hasGlasses: GameData.ownedItems.includes('glasses'),
+    scale: 1
+  });
+
+  if (zomi.shieldCharges > 0) {
+    rCtx.strokeStyle = '#22d3ee';
+    rCtx.lineWidth = 3;
+    rCtx.beginPath();
+    rCtx.arc(zomi.x + zomi.w / 2, zomi.y + zomi.h / 2, 32, 0, Math.PI * 2);
+    rCtx.stroke();
+  }
+
+  runFxDots.forEach(p => {
+    rCtx.fillStyle = p.color;
+    rCtx.beginPath();
+    rCtx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    rCtx.fill();
+  });
+}
+
+function pauseCityRun() {
+  if (!runLoopActive) return;
+  runPaused = true;
+  ZomatriksAudio.playSfx('click');
+  openRunnerStateModal(
+    '⏸ CITY RUN DIJEDA',
+    `Lintasan ${runMission.city} · Jarak: ${Math.floor(runDistance)}m / 650m · Horde: ${GameData.hordeCount}`,
+    [
+      { label: '▶ RESUME', cls: 'btn-lime', fn: () => { closeRunnerStateModal(); runPaused = false; } },
+      { label: '🎵 Audio', cls: 'btn-cyan', fn: () => { closeRunnerStateModal(); openAudioSettingsModal(); } },
+      { label: '🗺️ City Map', cls: 'btn-ghost', fn: () => { closeRunnerStateModal(); navigateTo('view-map'); } }
+    ]
+  );
+}
+
+function triggerRunnerGameOver() {
+  runPaused = true;
+  ZomatriksAudio.setMood('gameover');
+  ZomatriksAudio.speakOrdo('Anggota Horde habis. Kamu bisa mencoba kembali!');
+  openRunnerStateModal(
+    '💀 GAME OVER — HORDE HABIS',
+    'Seluruh anggota gerombolan terkena rintangan. Coba lagi untuk membangun kembali Horde!',
+    [
+      { label: '↻ Coba Lagi', cls: 'btn-lime', fn: () => { closeRunnerStateModal(); launchCityRunForMission(runMission.id); } },
+      { label: '🗺️ City Map', cls: 'btn-ghost', fn: () => { closeRunnerStateModal(); navigateTo('view-map'); } }
+    ]
+  );
+}
+
+function completeCityRunMission() {
+  runPaused = true;
+  if (!GameData.completedMissions.includes(runMission.id)) {
+    GameData.completedMissions.push(runMission.id);
+    GameData.coins += 40;
+    GameData.brainPoints += 25;
+  }
+  if (GameData.completedMissions.length >= 10 && !GameData.completedDate) {
+    GameData.completedDate = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  saveGameData();
+
+  ZomatriksAudio.setMood('victory');
+  ZomatriksAudio.playSfx('reward');
+  ZomatriksAudio.speakOrdo(`Misi ${runMission.missionNo} di ${runMission.city} selesai!`);
+
+  const allTenDone = GameData.completedMissions.length >= 10;
+  openRunnerStateModal(
+    allTenDone ? '🎉 BABAK 1 SELESAI — TANGERANG FINAL TERBUKA!' : `🏆 MISI ${runMission.missionNo} (${runMission.city}) SELESAI!`,
+    allTenDone
+      ? 'Seluruh 10 misi di 5 kota telah tuntas! Lanjutkan ke Babak 2 Tangerang Final Challenge (25 soal HOTS & NULL KING).'
+      : `Jarak tercapai & ${runRecruited} warga direkrut! Bonus +40 City Coins & +25 Brain Points.`,
+    [
+      {
+        label: allTenDone ? '👑 Buka Babak 2 Final Challenge' : '🗺️ Lanjut ke City Map',
+        cls: 'btn-lime',
+        fn: () => { closeRunnerStateModal(); navigateTo(allTenDone ? 'view-final-challenge' : 'view-map'); }
+      }
+    ]
+  );
+}
+
+function openRunnerStateModal(title, desc, actions) {
+  document.getElementById('rstate-title').textContent = title;
+  document.getElementById('rstate-desc').textContent = desc;
+  const holder = document.getElementById('rstate-actions');
+  holder.innerHTML = '';
+  actions.forEach(a => {
+    const b = document.createElement('button');
+    b.className = `btn ${a.cls}`;
+    b.textContent = a.label;
+    b.onclick = a.fn;
+    holder.appendChild(b);
+  });
+  document.getElementById('modal-runner-state').classList.add('open');
+}
+
+function closeRunnerStateModal() {
+  document.getElementById('modal-runner-state').classList.remove('open');
+}
+
+rCanvas.addEventListener('pointerdown', () => runnerJumpAction());
+window.addEventListener('keydown', (e) => {
+  if (document.getElementById('view-runner').classList.contains('active')) {
+    if (e.code === 'Space' || e.code === 'ArrowUp') {
+      e.preventDefault();
+      runnerJumpAction();
+    } else if (e.code === 'Escape') {
+      pauseCityRun();
+    }
+  }
+});
+
+/* =========================================================================
+ * 9. BABAK 2 — TANGERANG FINAL CHALLENGE (25 HOTS + NULL KING)
+ * ========================================================================= */
+function renderFinalChallenge() {
+  const doneCount = Math.min(25, GameData.hotsIndex);
+  document.getElementById('boss-status-sub').textContent =
+    `Tangerang: The Final Matrix Trial · Progres Soal HOTS: ${doneCount}/25`;
+
+  const hpPct = Math.max(0, Math.min(100, (GameData.bossHp / 50) * 100));
+  document.getElementById('null-king-hp-label').textContent = `HP NULL KING: ${Math.max(0, GameData.bossHp)} / 50`;
+  document.getElementById('null-king-hp-bar').style.width = `${hpPct}%`;
+
+  const card = document.getElementById('final-hots-card');
+  hotsFirstAttemptLocked = false;
+
+  if (GameData.hotsIndex >= 25 || GameData.bossDefeated) {
+    GameData.bossDefeated = true;
+    if (!GameData.completedDate) {
+      GameData.completedDate = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    saveGameData();
+    ZomatriksAudio.setMood('victory');
+    card.innerHTML = `
+      <h3 style="margin:0 0 8px;color:var(--yellow);">👑 NULL KING DIKALAHKAN — FINAL CHALLENGE TUNTAS!</h3>
+      <p style="margin:0 0 12px;font-size:13.5px;color:#e2e8f0;">
+        Kamu telah menyelesaikan seluruh 25 soal HOTS di Tangerang Final Challenge! Nilai akhir resmi: <strong>${getAcademicScore100()}/100</strong> (${getPlayerRank(getAcademicScore100())}).
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-lime" onclick="navigateTo('view-knowledge')">📖 Matrix Knowledge Center →</button>
+        <button class="btn btn-cyan" onclick="navigateTo('view-report')">📊 Final Report</button>
+      </div>
+    `;
+    return;
+  }
+
+  const qObj = HOTS_25_QUESTIONS[GameData.hotsIndex];
+  const qKey = `babak2_hots_${GameData.hotsIndex}`;
+
+  card.innerHTML = `
+    <div style="font-size:12px;color:var(--purple-glow);font-weight:800;margin-bottom:4px;">Topik: ${qObj.cat}</div>
+    <div style="font-size:15px;font-weight:800;margin-bottom:12px;line-height:1.5;">${qObj.q}</div>
+    <div id="hots-opts-box"></div>
+    <div id="hots-fb-box" style="display:none;margin-top:10px;padding:12px;border-radius:12px;background:rgba(7,11,25,0.85);border:1px solid rgba(148,163,184,0.3);font-size:13px;line-height:1.55;"></div>
+    <div id="hots-next-box" style="margin-top:12px;"></div>
+  `;
+
+  const optsBox = document.getElementById('hots-opts-box');
+  qObj.opts.forEach((optTxt, i) => {
+    const b = document.createElement('button');
+    b.className = 'quiz-choice-btn';
+    b.textContent = optTxt;
+    b.onclick = () => submitHotsChoice(i, qObj, qKey);
+    optsBox.appendChild(b);
+  });
+}
+
+function submitHotsChoice(choiceIdx, qObj, qKey) {
+  const correct = choiceIdx === qObj.ans;
+  const fb = document.getElementById('hots-fb-box');
+  const nextBox = document.getElementById('hots-next-box');
+  fb.style.display = 'block';
+
+  if (!hotsFirstAttemptLocked) {
+    hotsFirstAttemptLocked = true;
+    if (!(qKey in GameData.officialResults)) {
+      GameData.officialResults[qKey] = correct;
+    }
+    if (correct) {
+      GameData.bossHp = Math.max(0, GameData.bossHp - 2);
+      GameData.coins += 25;
+      GameData.brainPoints += 20;
+    }
+    saveGameData();
+  }
+
+  const hpPct = Math.max(0, Math.min(100, (GameData.bossHp / 50) * 100));
+  document.getElementById('null-king-hp-label').textContent = `HP NULL KING: ${Math.max(0, GameData.bossHp)} / 50`;
+  document.getElementById('null-king-hp-bar').style.width = `${hpPct}%`;
+
+  if (correct) {
+    ZomatriksAudio.playSfx('bossHit');
+    ZomatriksAudio.playSfx('correct');
+    fb.innerHTML = `<strong style="color:var(--lime-bright);">✓ SERANGAN HOTS TEPAT!</strong> HP NULL KING berkurang!<br/><span>Pembahasan: ${qObj.exp}</span>`;
+    nextBox.innerHTML = `<button class="btn btn-lime" onclick="advanceHotsQuestion()">Lanjut Soal HOTS Berikutnya →</button>`;
+  } else {
+    ZomatriksAudio.playSfx('wrong');
+    fb.innerHTML = `<strong style="color:var(--rose);">✕ PERTAHANAN NULL KING AKTIF</strong> — Jawaban benar: <strong>${qObj.opts[qObj.ans]}</strong><br/><span>Pembahasan: ${qObj.exp}</span>`;
+    nextBox.innerHTML = `
+      <button class="btn btn-cyan" onclick="renderFinalChallenge()">↻ Coba Lagi</button>
+      <button class="btn btn-lime" style="margin-left:6px;" onclick="advanceHotsQuestion()">Lanjut Soal Berikutnya →</button>
+    `;
+  }
+}
+
+function advanceHotsQuestion() {
+  ZomatriksAudio.playSfx('click');
+  GameData.hotsIndex = Math.min(25, GameData.hotsIndex + 1);
+  if (GameData.hotsIndex >= 25) {
+    GameData.bossDefeated = true;
+    GameData.bossHp = 0;
+  }
+  saveGameData();
+  renderFinalChallenge();
+}
+
+/* =========================================================================
+ * 10. KNOWLEDGE CENTER, CONCEPT MAP, FINAL REPORT, CERTIFICATE & REFLECTION
+ * ========================================================================= */
+const SUMMARY_SECTIONS = [
+  { title: 'A. Pengertian Matriks', desc: 'Susunan bilangan berbentuk baris dan kolom berordo m × n dengan elemen a_{ij}.', formula: 'Ordo = m × n', ex: 'Matriks 2×3 memiliki 2 baris dan 3 kolom (6 elemen).', tip: 'Baris selalu ditulis dulu sebelum kolom.' },
+  { title: 'B. Jenis-Jenis Matriks', desc: 'Meliputi matriks baris, kolom, persegi, nol, identitas, diagonal, skalar, segitiga, dan transpose.', formula: '(A^T)_{ij} = a_{ji}', ex: 'I_2 = [[1,0],[0,1]].', tip: 'Transpose menukar baris menjadi kolom.' },
+  { title: 'C. Penjumlahan Matriks', desc: 'Menjumlahkan elemen seletak dua matriks berordo sama.', formula: '(A+B)_{ij} = a_{ij} + b_{ij}', ex: '[1,2] + [3,4] = [4,6].', tip: 'Ordo wajib sama.' },
+  { title: 'D. Pengurangan Matriks', desc: 'Mengurangkan elemen seletak dua matriks berordo sama.', formula: '(A-B)_{ij} = a_{ij} - b_{ij}', ex: '[5,3] - [2,1] = [3,2].', tip: 'Tidak komutatif (A - B ≠ B - A).' },
+  { title: 'E. Perkalian Skalar', desc: 'Mengalikan setiap elemen matriks dengan skalar k.', formula: '(kA)_{ij} = k · a_{ij}', ex: '3 × [2,1] = [6,3].', tip: 'Ordo matriks tidak berubah.' },
+  { title: 'F. Perkalian Dua Matriks', desc: 'Mengalikan baris matriks pertama dengan kolom matriks kedua bila kolom A = baris B.', formula: '(AB)_{ik} = Σ a_{ij}b_{jk}', ex: '(2×3)·(3×2) ⇒ ordo 2×2.', tip: 'Urutan perkalian memengaruhi hasil.' }
+];
+
+function renderKnowledgeCenter() {
+  document.getElementById('knowledge-summary-blocks').innerHTML = SUMMARY_SECTIONS.map(s => `
+    <div class="card-box" style="background:rgba(7,11,25,0.75);">
+      <strong style="color:var(--yellow);">${s.title}</strong>
+      <p style="margin:5px 0;font-size:12.5px;color:#e2e8f0;">${s.desc}</p>
+      <div style="font-size:12px;color:var(--cyan);"><strong>Rumus:</strong> ${s.formula}</div>
+      <div style="font-size:12px;color:var(--lime-bright);"><strong>Contoh:</strong> ${s.ex}</div>
+      <div style="font-size:11.5px;color:var(--muted);"><strong>Ingat:</strong> ${s.tip}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('concept-map-visual').innerHTML = `
+    <div style="min-width:680px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px;">
+      <div class="chip" style="background:rgba(124,58,237,0.35);border-color:var(--purple-glow);font-size:14px;padding:8px 18px;">MATRIKS</div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%;font-size:11.5px;">
+        <div class="card-box" style="border-color:#22d3ee;">
+          <strong style="color:#22d3ee;">1. Pengertian &amp; Ordo</strong>
+          <div>• Baris &amp; Kolom</div><div>• Elemen a_{ij}</div><div>• Ordo m × n</div>
+        </div>
+        <div class="card-box" style="border-color:#a3e635;">
+          <strong style="color:#a3e635;">2. Jenis &amp; Transpose</strong>
+          <div>• Baris, Kolom, Persegi</div><div>• Nol, Identitas, Skalar</div><div>• Segitiga &amp; A^T</div>
+        </div>
+        <div class="card-box" style="border-color:#facc15;">
+          <strong style="color:#facc15;">3. Penjumlahan</strong>
+          <div>• Syarat Ordo Sama</div><div>• Elemen Seletak</div>
+        </div>
+        <div class="card-box" style="border-color:#fb923c;">
+          <strong style="color:#fb923c;">4. Pengurangan</strong>
+          <div>• Syarat Ordo Sama</div><div>• Selisih Elemen</div>
+        </div>
+        <div class="card-box" style="border-color:#c084fc;">
+          <strong style="color:#c084fc;">5. Perkalian</strong>
+          <div>• Perkalian Skalar k·A</div><div>• Baris × Kolom (A·B)</div><div>• Ordo Hasil m × p</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildConceptMapSvgString() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360" viewBox="0 0 960 360">
+  <rect width="960" height="360" fill="#070b19"/>
+  <rect x="380" y="20" width="200" height="44" rx="10" fill="#7c3aed"/>
+  <text x="480" y="48" fill="#ffffff" font-size="18" font-weight="bold" text-anchor="middle" font-family="sans-serif">MATRIKS</text>
+  <g stroke="#94a3b8" stroke-width="2">
+    <line x1="480" y1="64" x2="105" y2="115"/><line x1="480" y1="64" x2="295" y2="115"/>
+    <line x1="480" y1="64" x2="480" y2="115"/><line x1="480" y1="64" x2="665" y2="115"/>
+    <line x1="480" y1="64" x2="855" y2="115"/>
+  </g>
+  <rect x="20" y="115" width="170" height="190" rx="10" fill="#0e1730" stroke="#22d3ee"/>
+  <text x="105" y="140" fill="#22d3ee" font-size="13" font-weight="bold" text-anchor="middle" font-family="sans-serif">Pengertian &amp; Ordo</text>
+  <text x="34" y="168" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Baris &amp; Kolom</text>
+  <text x="34" y="190" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Elemen a_ij</text>
+  <text x="34" y="212" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Ordo m x n</text>
+
+  <rect x="205" y="115" width="180" height="190" rx="10" fill="#0e1730" stroke="#a3e635"/>
+  <text x="295" y="140" fill="#a3e635" font-size="13" font-weight="bold" text-anchor="middle" font-family="sans-serif">Jenis &amp; Transpose</text>
+  <text x="218" y="168" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Baris, Kolom, Persegi</text>
+  <text x="218" y="190" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Nol, Identitas, Skalar</text>
+  <text x="218" y="212" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Segitiga &amp; Transpose</text>
+
+  <rect x="400" y="115" width="160" height="190" rx="10" fill="#0e1730" stroke="#facc15"/>
+  <text x="480" y="140" fill="#facc15" font-size="13" font-weight="bold" text-anchor="middle" font-family="sans-serif">Penjumlahan</text>
+  <text x="414" y="168" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Syarat Ordo Sama</text>
+  <text x="414" y="190" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Elemen Seletak</text>
+
+  <rect x="575" y="115" width="180" height="190" rx="10" fill="#0e1730" stroke="#fb923c"/>
+  <text x="665" y="140" fill="#fb923c" font-size="13" font-weight="bold" text-anchor="middle" font-family="sans-serif">Pengurangan</text>
+  <text x="588" y="168" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Syarat Ordo Sama</text>
+  <text x="588" y="190" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Selisih Elemen</text>
+
+  <rect x="770" y="115" width="170" height="190" rx="10" fill="#0e1730" stroke="#c084fc"/>
+  <text x="855" y="140" fill="#c084fc" font-size="13" font-weight="bold" text-anchor="middle" font-family="sans-serif">Perkalian</text>
+  <text x="782" y="168" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Perkalian Skalar</text>
+  <text x="782" y="190" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Baris x Kolom</text>
+  <text x="782" y="212" fill="#e2e8f0" font-size="12" font-family="sans-serif">- Ordo Hasil m x p</text>
+</svg>`;
+}
+
+function triggerBlobDownload(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadSummaryDoc() {
+  ZomatriksAudio.playSfx('click');
+  const txt = [
+    'RANGKUMAN MATERI MATRIKS — ZOMATRIKS (THE MATRIX ZOMBIE RUN)',
+    '============================================================',
+    ...SUMMARY_SECTIONS.map(s => `${s.title}\nPenjelasan : ${s.desc}\nRumus      : ${s.formula}\nContoh     : ${s.ex}\nCatatan    : ${s.tip}`)
+  ].join('\n\n');
+  triggerBlobDownload('Rangkuman-Matriks-ZOMATRIKS.txt', txt, 'text/plain;charset=utf-8');
+  showToast('Rangkuman materi diunduh!');
+}
+
+function downloadConceptMapSvg() {
+  ZomatriksAudio.playSfx('click');
+  triggerBlobDownload('Peta-Konsep-Matriks-ZOMATRIKS.svg', buildConceptMapSvgString(), 'image/svg+xml;charset=utf-8');
+  showToast('Peta konsep SVG diunduh!');
+}
+
+function isCityFinished(cityName) {
+  const ids = CITIES_AND_MISSIONS.filter(c => c.city === cityName).map(c => c.id);
+  return ids.every(id => GameData.completedMissions.includes(id));
+}
+
+function renderFinalReport() {
+  const correct = getOfficialCorrectCount();
+  const wrong = 50 - correct;
+  const score = getAcademicScore100();
+  const rank = getPlayerRank(score);
+  const pl = GameData.player;
+
+  const cityStatusLine = ['Bandung', 'Yogyakarta', 'Surabaya', 'Jakarta', 'Tangerang']
+    .map(c => `${c}: ${isCityFinished(c) ? 'Selesai ✓' : 'Belum'}`)
+    .join(' · ');
+
+  document.getElementById('final-report-content').innerHTML = `
+    <div class="card-box" style="text-align:center;">
+      <div style="font-size:12px;color:var(--cyan);font-weight:800;">NILAI AKADEMIK RESMI (0–100)</div>
+      <div class="score-hero-num">${score}</div>
+      <div class="chip" style="margin-top:6px;border-color:var(--yellow);color:var(--yellow);">🏅 RANK: ${rank}</div>
+      <div style="margin-top:10px;font-size:13px;color:#e2e8f0;">
+        Benar: <strong>${correct}</strong> / 50 · Salah: <strong>${wrong}</strong> / 50
+      </div>
+    </div>
+    <div class="card-box" style="font-size:13px;line-height:1.6;">
+      <strong style="color:var(--lime-bright);">Identitas &amp; Progres</strong>
+      <div>Nama: <strong>${pl.name}</strong> · Kelas: <strong>${pl.kelas}</strong> · Absen: <strong>${pl.absen}</strong></div>
+      <div>${cityStatusLine}</div>
+      <div>Misi Selesai: <strong>${GameData.completedMissions.length}/10</strong> · Final Challenge: <strong>${GameData.hotsIndex >= 25 ? 'Selesai' : 'Berjalan'}</strong> · NULL KING: <strong>${GameData.bossDefeated ? 'Dikalahkan' : 'Belum'}</strong></div>
+      <hr style="border:none;border-top:1px solid rgba(148,163,184,0.2);margin:8px 0;"/>
+      <strong style="color:var(--yellow);">Total Reward Game</strong>
+      <div>City Coins: <strong>🪙 ${GameData.coins}</strong> · Brain Points: <strong>🧠 ${GameData.brainPoints}</strong></div>
+      <div>Horde Tertinggi: <strong>🧟 ${GameData.maxHorde}</strong> · Warga Direkrut: <strong>👥 ${GameData.recruitedTotal}</strong></div>
+    </div>
+  `;
+}
+
+function renderCertificate() {
+  const score = getAcademicScore100();
+  const correct = getOfficialCorrectCount();
+  const rank = getPlayerRank(score);
+  const pl = GameData.player;
+  const citiesDone = ['Bandung', 'Yogyakarta', 'Surabaya', 'Jakarta', 'Tangerang'].filter(isCityFinished);
+  const dateStr = GameData.completedDate || new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  document.getElementById('cert-student-name').textContent = pl.name || 'Raka Pratama';
+  document.getElementById('cert-student-meta').textContent = `Kelas: ${pl.kelas || '-'} · Nomor Absen: ${pl.absen || '-'}`;
+  document.getElementById('cert-achievement-summary').innerHTML = `
+    <div><strong>Nilai Akhir:</strong> ${score}/100 · <strong>Rank:</strong> ${rank} · <strong>Jawaban Benar:</strong> ${correct}/50 soal</div>
+    <div><strong>Misi Selesai:</strong> ${GameData.completedMissions.length}/10 misi · <strong>Kota Selesai:</strong> ${citiesDone.length ? citiesDone.join(', ') : 'Dalam Progres'}</div>
+  `;
+  document.getElementById('cert-date-line').textContent = `Tanggal Penyelesaian: ${dateStr}`;
+}
+
+function downloadCertificateHtml() {
+  ZomatriksAudio.playSfx('click');
+  renderCertificate();
+  const htmlDoc = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"/><title>Sertifikat ZOMATRIKS</title></head><body style="font-family:sans-serif;padding:32px;background:#f8fafc;">${document.getElementById('certificate-print-area').innerHTML}</body></html>`;
+  triggerBlobDownload('Sertifikat-ZOMATRIKS.html', htmlDoc, 'text/html;charset=utf-8');
+  showToast('Sertifikat HTML diunduh!');
+}
+
+function loadReflectionInputs() {
+  const r = GameData.reflection || {};
+  if (r.q1) document.getElementById('ref-q1').value = r.q1;
+  if (r.q2) document.getElementById('ref-q2').value = r.q2;
+  if (r.q3) document.getElementById('ref-q3').value = r.q3;
+  if (r.q4) document.getElementById('ref-q4').value = r.q4;
+  if (r.q5) document.getElementById('ref-q5').value = r.q5;
+}
+
+function saveReflectionNote() {
+  GameData.reflection = {
+    q1: document.getElementById('ref-q1').value,
+    q2: document.getElementById('ref-q2').value,
+    q3: document.getElementById('ref-q3').value,
+    q4: document.getElementById('ref-q4').value,
+    q5: document.getElementById('ref-q5').value
+  };
+  saveGameData();
+  ZomatriksAudio.playSfx('correct');
+  ZomatriksAudio.speakOrdo('Refleksi kamu sudah tersimpan. Terima kasih sudah belajar bersama ZOMATRIKS!');
+  showToast('Refleksi tersimpan!');
+}
+
+function resetGameProgress() {
+  ZomatriksAudio.playSfx('click');
+  GameData = JSON.parse(JSON.stringify(INITIAL_GAME_DATA));
+  saveGameData();
+  showToast('Progres direset ke awal!');
+  navigateTo('view-menu');
+}
+
+function openAudioSettingsModal() {
+  ZomatriksAudio.unlockAndStart();
+  ZomatriksAudio.playSfx('click');
+  document.getElementById('modal-audio-settings').classList.add('open');
+}
+
+function closeAudioSettingsModal() {
+  ZomatriksAudio.playSfx('click');
+  document.getElementById('modal-audio-settings').classList.remove('open');
+}
+
+function openReferenceModal() {
+  ZomatriksAudio.playSfx('click');
+  document.getElementById('modal-reference').classList.add('open');
+}
+
+function closeReferenceModal() {
+  ZomatriksAudio.playSfx('click');
+  document.getElementById('modal-reference').classList.remove('open');
+}
+
+/* =========================================================================
+ * 11. ORIGINAL ZOMATRIKS CHARACTER DRAWING (NO EXTERNAL ASSETS NEEDED)
+ * ========================================================================= */
+function drawRoundedBox(c, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.arcTo(x + w, y, x + w, y + h, rad);
+  c.arcTo(x + w, y + h, x, y + h, rad);
+  c.arcTo(x, y + h, x, y, rad);
+  c.arcTo(x, y, x + w, y, rad);
+  c.closePath();
+}
+
+function drawOriginalZombie(c, x, y, opts = {}) {
+  const { skin = '#84cc16', trim = '#7c3aed', glasses = false, hasHat = false, hasGlasses = false, scale = 1 } = opts;
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+
+  // Legs
+  c.fillStyle = '#1e293b';
+  c.fillRect(7, 30, 8, 14);
+  c.fillRect(20, 30, 8, 14);
+
+  // Torso
+  c.fillStyle = skin;
+  drawRoundedBox(c, 5, 14, 26, 18, 6);
+  c.fill();
+
+  // Matrix sash/trim
+  c.fillStyle = trim;
+  c.fillRect(5, 25, 26, 5);
+
+  // Head
+  c.fillStyle = skin;
+  drawRoundedBox(c, 4, -4, 28, 20, 8);
+  c.fill();
+
+  // Eyes
+  c.fillStyle = '#ffffff';
+  c.beginPath();
+  c.arc(13, 5, 4.5, 0, Math.PI * 2);
+  c.arc(23, 5, 4.5, 0, Math.PI * 2);
+  c.fill();
+
+  c.fillStyle = '#070b19';
+  c.beginPath();
+  c.arc(14, 5, 2, 0, Math.PI * 2);
+  c.arc(24, 5, 2, 0, Math.PI * 2);
+  c.fill();
+
+  if (glasses || hasGlasses) {
+    c.strokeStyle = '#22d3ee';
+    c.lineWidth = 2;
+    c.strokeRect(8.5, 1.5, 8.5, 7);
+    c.strokeRect(19, 1.5, 8.5, 7);
+  }
+
+  if (hasHat) {
+    c.fillStyle = '#facc15';
+    c.fillRect(5, -9, 26, 5);
+  }
+
+  c.restore();
+}
+
+function drawCharacterBadge(targetCanvas, kind) {
+  if (!targetCanvas) return;
+  const c = targetCanvas.getContext('2d');
+  c.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+  drawOriginalZombie(c, 34, 34, {
+    skin: kind === 'ordo' ? '#bef264' : '#84cc16',
+    trim: kind === 'ordo' ? '#06b6d4' : '#7c3aed',
+    glasses: kind === 'ordo',
+    scale: 1.85
+  });
+}
+
+(function initMenuShowcase() {
+  const pCanvas = document.getElementById('menu-showcase-canvas');
+  if (!pCanvas) return;
+  const c = pCanvas.getContext('2d');
+  let t = 0;
+  setInterval(() => {
+    t += 0.08;
+    c.clearRect(0, 0, pCanvas.width, pCanvas.height);
+    c.fillStyle = '#081026';
+    c.fillRect(0, 0, pCanvas.width, pCanvas.height);
+    c.fillStyle = '#1e293b';
+    c.fillRect(0, 138, pCanvas.width, 37);
+    c.fillStyle = '#84cc16';
+    c.fillRect(0, 134, pCanvas.width, 5);
+
+    drawOriginalZombie(c, 52, 90 + Math.sin(t) * 3, { skin: '#84cc16', trim: '#7c3aed', scale: 0.95 });
+    drawOriginalZombie(c, 118, 76 + Math.cos(t) * 4, { skin: '#bef264', trim: '#06b6d4', glasses: true, scale: 0.8 });
+    drawOriginalZombie(c, 185, 92 + Math.sin(t + 1) * 3, { skin: '#2dd4bf', trim: '#9333ea', scale: 0.85 });
+    // NULL KING silhouette preview
+    drawOriginalZombie(c, 250, 74 + Math.cos(t + 0.5) * 3, { skin: '#9333ea', trim: '#f97316', scale: 1.25 });
+  }, 55);
+})();
+
+loadGameData();
+checkSmartphoneOrientation(false);
+</script>
+</body>
+</html>
